@@ -1,4 +1,5 @@
 // Utilidades de imagen RGBA en memoria: { width, height, data: Uint8Array }.
+import { t } from './i18n.js';
 import { isPng, decodePng, pngSize } from './png.js';
 
 /** Crea una imagen RGBA transparente. */
@@ -16,7 +17,7 @@ export async function decodeImage(bytes, env) {
     const img = await env.decodeImage(bytes);
     if (img) return img;
   }
-  throw new Error('Formato de imagen no soportado');
+  throw new Error(t('err.imgFormat'));
 }
 
 /** Tamaño de una imagen sin decodificarla entera (solo PNG/JPEG); null si no se sabe. */

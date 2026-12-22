@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Conversor por línea de comandos (mismo código que la web).
 //   node tools/convert.mjs <nivel.fnmm|.fmp|.fml|.zip|carpeta> [más niveles...] [-o salida] [--title T] [--author A]
-//        [--speed 2.1] [--arrows fnf|fm] [--no-pillarbox] [--freeplay] [--no-intro] [--unzip]
+//        [--difficulty easy|normal|hard|erect|nightmare] [--speed 2.1] [--arrows fnf|fm] [--no-pillarbox] [--freeplay] [--no-intro] [--unzip]
 // Con --unzip escribe la carpeta del mod en vez del ZIP (útil para copiarla a mods/).
 import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync } from 'node:fs';
 import { join, basename, dirname, resolve } from 'node:path';
@@ -30,12 +30,13 @@ for (let i = 0; i < args.length; i++) {
   else if (a === '--arrows') opts.arrowStyle = args[++i];
   else if (a === '--no-pillarbox') opts.pillarbox = false;
   else if (a === '--freeplay') opts.mode = 'freeplay';
+  else if (a === '--difficulty') opts.difficulty = args[++i];
   else if (a === '--no-intro') opts.intro = false;
   else if (a === '--unzip') unzip = true;
   else inputs.push(a);
 }
 if (!inputs.length) {
-  console.error('Uso: node tools/convert.mjs <nivel> [más niveles] [-o salida] [--title T] [--author A] [--speed N] [--arrows fnf|fm] [--no-pillarbox] [--freeplay] [--no-intro] [--unzip]');
+  console.error('Uso: node tools/convert.mjs <nivel> [más niveles] [-o salida] [--title T] [--author A] [--difficulty D] [--speed N] [--arrows fnf|fm] [--no-pillarbox] [--freeplay] [--no-intro] [--unzip]');
   process.exit(1);
 }
 

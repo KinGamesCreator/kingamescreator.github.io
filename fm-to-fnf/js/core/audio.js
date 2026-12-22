@@ -2,6 +2,8 @@
 // (y Ogg Opus) se decodifican (WebAudio en el navegador, WAV en JS) y se
 // codifican a Vorbis con wasm-media-encoders (libvorbis en WebAssembly).
 
+import { t } from './i18n.js';
+
 /** Duración en segundos de un Ogg Vorbis (última posición de granulo / frecuencia). */
 export function oggDuration(bytes) {
   if (!bytes || bytes.length < 64) return 0;
@@ -29,7 +31,7 @@ export function oggDuration(bytes) {
 export function decodeWav(bytes) {
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const tag = (o) => String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
-  if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw new Error('No es un WAV');
+  if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw new Error(t('err.notWav'));
   let p = 12, fmt = null, data = null;
   while (p + 8 <= bytes.length) {
     const id = tag(p), len = dv.getUint32(p + 4, true);
@@ -44,7 +46,7 @@ export function decodeWav(bytes) {
     }
     p += 8 + len + (len & 1);
   }
-  if (!fmt || !data) throw new Error('WAV incompleto');
+  if (!fmt || !data) throw new Error(t('err.wavCut'));
   const bps = fmt.bits / 8;
   const frames = Math.floor(data.len / (bps * fmt.channels));
   const channels = Array.from({ length: fmt.channels }, () => new Float32Array(frames));
@@ -58,7 +60,7 @@ export function decodeWav(bytes) {
       else if (fmt.bits === 16) v = dv.getInt16(o, true) / 32768;
       else if (fmt.bits === 24) v = (((bytes[o] | (bytes[o + 1] << 8) | (bytes[o + 2] << 16)) << 8) >> 8) / 8388608;
       else if (fmt.bits === 32) v = dv.getInt32(o, true) / 2147483648;
-      else throw new Error('WAV de ' + fmt.bits + ' bits no soportado');
+      else throw new Error(t('err.wavBits', { bits: fmt.bits }));
       channels[c][i] = v;
     }
   }

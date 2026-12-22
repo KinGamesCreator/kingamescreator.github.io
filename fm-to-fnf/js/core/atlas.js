@@ -4,6 +4,7 @@
 //   - .fmp/.fnmm: se separan las tiras en fotogramas, se recorta el borde
 //     transparente dejando 1 px, se quitan duplicados y se empaquetan (skyline).
 // Luego build.js escribe cada página con su XML Sparrow para FNF.
+import { t } from './i18n.js';
 import { deflateSync, inflateSync } from '../../vendor/fflate.js';
 import { decodeImage, crop, usedRect, hashImage, createImage, blit, resizeBilinear } from './image.js';
 import { encodePng, pngSize, isPng, decodePng } from './png.js';
@@ -54,7 +55,7 @@ async function fromFml(fs, json, env, progress) {
     const p = srcPages[i];
     const file = 'sprites/' + String(p.file ?? i + '.png');
     const bytes = fs.get(file);
-    if (!bytes) throw new Error('Falta la página del atlas ' + file);
+    if (!bytes) throw new Error(t('err.atlas', { file }));
     let size = pngSize(bytes);
     if (!size) {
       // Página que no es PNG: se decodifica y se vuelve a guardar como PNG
@@ -153,10 +154,10 @@ async function fromFmp(fs, groups, env, progress) {
         try {
           strip = await decodeImage(bytes, env);
         } catch (e) {
-          env.warn?.(`No se pudo leer ${job.file}: ${e.message}`);
+          env.warn?.(t('core.imgFail', { file: job.file, e: e.message }));
         }
       } else {
-        env.warn?.(`Falta la imagen ${job.file}`);
+        env.warn?.(t('core.imgMissing', { file: job.file }));
       }
       if (!strip || !strip.width || !strip.height) {
         // El juego daría error al cargar; aquí se deja una animación vacía para no romper índices.

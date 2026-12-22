@@ -1,6 +1,7 @@
 // Lectura de niveles de Funky Maker (.fnmm / .fmp / .fml / .zip) en memoria y
 // actualización de formatos antiguos (port de LevelStorage.outdated_status y
 // LevelUpgrader del juego).
+import { t } from './i18n.js';
 import { unzipSync, strFromU8, strToU8 } from '../../vendor/fflate.js';
 import { decodeImage, crop, createImage, blit, imageFileSize } from './image.js';
 import { encodePng } from './png.js';
@@ -142,7 +143,7 @@ export async function upgradeLevel(fs, env) {
       case 'version 2': upVersion2(fs); break;
       case 'version 3': upVersion3(fs); break;
       case 'version 4': upVersion4(fs); break;
-      default: throw new Error('Estado de nivel desconocido: ' + st);
+      default: throw new Error(t('err.levelState', { st }));
     }
   }
   return steps;
@@ -405,7 +406,7 @@ const MUSIC_EXTENSIONS = ['ogg', 'mp3', 'wav'];
  */
 export function readLevel(fs) {
   const data = fs.json('data.json');
-  if (!data || typeof data !== 'object') throw new Error('El nivel no tiene data.json válido');
+  if (!data || typeof data !== 'object') throw new Error(t('err.data'));
   const level = {
     meta: fs.json('meta.json') || {},
     bpm: Number(data.bpm ?? 100),
@@ -434,7 +435,7 @@ export function readLevel(fs) {
   if (fs.has('sprites/sprites.json')) {
     const json = fs.json('sprites/sprites.json');
     if (!json || json.format !== 'fml-sprites' || !json.atlas || !Array.isArray(json.regions) || !json.sprites) {
-      throw new Error('sprites/sprites.json no es válido');
+      throw new Error(t('err.sprites'));
     }
     level.sprites = { kind: 'fml', json };
   } else {

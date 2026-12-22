@@ -16,6 +16,7 @@
 //   <modId>/images/icons/icon-<sid>-o.png             icono de la barra / menús
 //   <modId>/images/freeplay/icons/<sid>-opixel.png    icono pixelado de Freeplay
 //   <modId>/data/notestyles/<modId>-skinN.json + scripts/notekinds/<modId>.hxc  flechas de Funky Maker
+import { t } from './i18n.js';
 import { zipSync, strToU8, strFromU8, unzipSync } from '../../vendor/fflate.js';
 import { openArchive, upgradeLevel, readLevel, upgradeGuiProps, DATA_VERSION } from './level.js';
 import { buildSpriteSet } from './atlas.js';
@@ -34,6 +35,10 @@ const ARROW_TURNS = [3, 2, 0, 1];
 const DIRS = ['Left', 'Down', 'Up', 'Right'];
 const SKIN_NAMES = ['normal', 'peligro', 'objetivo', 'barra'];
 
+/** Dificultades de FNF. El Modo Historia solo muestra las tres primeras. */
+export const STORY_DIFFICULTIES = ['easy', 'normal', 'hard'];
+export const DIFFICULTIES = [...STORY_DIFFICULTIES, 'erect', 'nightmare'];
+
 export const DEFAULT_OPTIONS = {
   title: '',
   author: '',
@@ -41,6 +46,8 @@ export const DEFAULT_OPTIONS = {
   scrollSpeed: 2.1,
   /** 'week': semana en el Modo Historia (y Freeplay); 'freeplay': solo en Freeplay. */
   mode: 'week',
+  /** Dificultad de FNF en la que salen las canciones (ver DIFFICULTIES). */
+  difficulty: 'normal',
   /** Intro "Made with Funky Maker" al entrar a cada canción. */
   intro: true,
   /** 'fnf': solo las flechas especiales usan el estilo de Funky Maker; 'fm': todas. */
@@ -280,7 +287,7 @@ function encodeAction(action, ctx) {
     case 'ObjectPositionSet':
       return { y: 'PS', o: obj, tr: Math.trunc(num(p.transform, 0)), tt: num(p.transitionTime, 0), sp: ts(p), e: ctx.curve(p.easingType) };
     default:
-      ctx.warn(`Acción desconocida "${action?.type}" ignorada`);
+      ctx.warn(t('core.badAction', { type: action?.type }));
       return null;
   }
 }
@@ -303,29 +310,29 @@ function packFlags(actions) {
 // --- Un nivel -----------------------------------------------------------------------------
 
 async function convertLevel(input, w, opts, env, modId, report) {
-  const log = (m) => env.log?.(`[${input.name}] ${m}`);
+  const log = (m, kind) => env.log?.(`[${input.name}] ${m}`, kind);
   const warn = (m) => {
     report.warnings.push(`${input.name}: ${m}`);
     env.warn?.(`[${input.name}] ${m}`);
   };
   const stepProgress = (a, b) => (t) => env.progress?.(input.index, a + (b - a) * t);
 
-  log('Abriendo nivel');
+  log(t('core.open'));
   const fs = openArchive(input.bytes);
   const steps = await upgradeLevel(fs, env);
-  if (steps.length) log('Formato antiguo actualizado: ' + steps.join(', '));
+  if (steps.length) log(t('core.upgraded', { steps: steps.join(', ') }));
   const dv = Number(fs.json('data.json')?.version ?? 0);
-  if (dv > DATA_VERSION) warn(`El nivel es de una versión de Funky Maker más nueva (formato ${dv}); puede que algo no se convierta bien`);
+  if (dv > DATA_VERSION) warn(t('core.newer', { v: dv }));
   const level = readLevel(fs);
   const meta = level.meta || {};
-  const title = String(input.title || meta.name || input.name.replace(/\.[^.]+$/, '')).trim() || 'Nivel';
+  const title = String(input.title || meta.name || input.name.replace(/\.[^.]+$/, '')).trim() || t('core.untitled');
   const sid = 'fm' + shortHash(fs.get('data.json'), fs.get('events.json'), fs.get('scene.json'), title) + '-' + slugify(title);
   const opponent = sid + '-o';
   const bpm = level.bpm;
   report.songs.push({ id: sid, title });
 
   // Sprites
-  log('Procesando sprites');
+  log(t('core.sprites'));
   const set = await buildSpriteSet(fs, level, { ...env, warn: (m) => warn(m), pngLevel: opts.pngLevel }, stepProgress(0.05, 0.6));
   const { packs, packIndex, pagePaths } = writeSprites(w, set, sid, bpm);
   const packOf = (name) => {
@@ -339,7 +346,7 @@ async function convertLevel(input, w, opts, env, modId, report) {
     const trs = Array.isArray(o.transform) && o.transform.length ? o.transform : [{}];
     const c = o.color || {};
     const p = packOf(o.spr);
-    if (p < 0 && o.spr) warn(`El objeto ${i} usa el sprite "${o.spr}", que no existe`);
+    if (p < 0 && o.spr) warn(t('core.badSprite', { i, spr: o.spr }));
     return {
       tr: trs.map((t) => [
         num(t?.position?.x), num(t?.position?.y),
@@ -413,7 +420,7 @@ async function convertLevel(input, w, opts, env, modId, report) {
     notes.push(line);
   }
   chartNotes.sort((a, b) => a.t - b.t || a.d - b.d);
-  if (lines.length > 2) log(`${lines.length - 2} línea(s) de notas extra (solo animan personajes, como en Funky Maker)`);
+  if (lines.length > 2) log(t('core.extraLines', { n: lines.length - 2 }));
 
   w.jsonMin(`data/fm/${sid}.json`, {
     v: 1, bpm, landscape: !!sc.landscape,
@@ -430,14 +437,14 @@ async function convertLevel(input, w, opts, env, modId, report) {
       w.bytes(`songs/${sid}/Inst.ogg`, level.music);
       songLength = oggDuration(level.music);
     } else {
-      log(`Convirtiendo la música (${level.musicExt}) a Ogg Vorbis`);
-      if (!env.encodeOgg) throw new Error('Este entorno no puede convertir la música ' + level.musicExt + ' a Ogg');
+      log(t('core.music', { ext: level.musicExt }));
+      if (!env.encodeOgg) throw new Error(t('core.noEncoder', { ext: level.musicExt }));
       const res = await env.encodeOgg(level.music, level.musicExt, stepProgress(0.65, 0.95));
       w.bytes(`songs/${sid}/Inst.ogg`, res.ogg);
       songLength = res.duration || 0;
     }
   } else {
-    warn('El nivel no tiene música');
+    warn(t('core.noMusic'));
   }
 
   // Metadatos y chart
@@ -455,14 +462,14 @@ async function convertLevel(input, w, opts, env, modId, report) {
       previewStart,
       previewEnd: previewStart + 15000,
       songVariations: [],
-      difficulties: ['normal'],
+      difficulties: [opts.difficulty],
       characters: {
         player: 'bf', girlfriend: '', opponent,
         instrumental: '', altInstrumentals: [], opponentVocals: [], playerVocals: [],
       },
       stage: sid,
       noteStyle: 'funkin',
-      ratings: { normal: 0 },
+      ratings: { [opts.difficulty]: 0 },
     },
     timeFormat: 'ms',
     timeChanges: [{ t: 0, bpm, n: 4, d: 4, bt: [4, 4, 4, 4] }],
@@ -470,9 +477,9 @@ async function convertLevel(input, w, opts, env, modId, report) {
   });
   w.json(`data/songs/${sid}/${sid}-chart.json`, {
     version: '2.0.0',
-    scrollSpeed: { normal: Number(input.scrollSpeed) || Number(opts.scrollSpeed) || DEFAULT_OPTIONS.scrollSpeed },
+    scrollSpeed: { [opts.difficulty]: Number(input.scrollSpeed) || Number(opts.scrollSpeed) || DEFAULT_OPTIONS.scrollSpeed },
     events: [],
-    notes: { normal: chartNotes },
+    notes: { [opts.difficulty]: chartNotes },
     generatedBy: GENERATED_BY,
   });
 
@@ -537,7 +544,7 @@ async function convertLevel(input, w, opts, env, modId, report) {
   pageCache.clear();
   report.usedSkins = new Set([...(report.usedSkins || []), ...usedSkins]);
   env.progress?.(input.index, 1);
-  log(`Listo: ${objs.length} objetos, ${cams.length} cámaras, ${ev.length} eventos, ${chartNotes.length} notas, ${set.pages.length} página(s) de sprites`);
+  log(t('core.levelDone', { objs: objs.length, cams: cams.length, ev: ev.length, notes: chartNotes.length, pages: set.pages.length }), 'done');
 }
 
 // --- Flechas de Funky Maker ----------------------------------------------------------------
@@ -622,7 +629,9 @@ export function peekLevelName(bytes) {
  */
 export async function convertToMod(inputs, options, env) {
   const opts = { ...DEFAULT_OPTIONS, ...options };
-  if (!inputs.length) throw new Error('No hay niveles que convertir');
+  if (!inputs.length) throw new Error(t('err.noLevels'));
+  if (!DIFFICULTIES.includes(opts.difficulty)) throw new Error(t('err.diff', { d: opts.difficulty }));
+  if (opts.mode !== 'freeplay' && !STORY_DIFFICULTIES.includes(opts.difficulty)) throw new Error(t('err.diffWeek', { d: opts.difficulty }));
   const firstName = inputs[0].title || peekLevelName(inputs[0].bytes) || inputs[0].name.replace(/\.[^.]+$/, '');
   const modTitle = String(opts.title || (inputs.length === 1 ? firstName : 'Funky Maker Mod')).trim();
   const modId = 'fm-' + slugify(modTitle, 'mod') + '-' + shortHash(...inputs.map((i) => i.name + ':' + i.bytes.length), modTitle);
@@ -651,8 +660,8 @@ export async function convertToMod(inputs, options, env) {
 
   w.json('_polymod_meta.json', {
     title: modTitle,
-    description: opts.description || `Niveles de Funky Maker convertidos: ${report.songs.map((s) => s.title).join(', ')}`,
-    contributors: [{ name: opts.author || 'Funky Maker', role: 'Autor' }],
+    description: opts.description || t('mod.desc', { songs: report.songs.map((s) => s.title).join(', ') }),
+    contributors: [{ name: opts.author || 'Funky Maker', role: t('mod.author') }],
     homepage: '',
     api_version: '0.8.0',
     mod_version: '1.0.0',
@@ -661,15 +670,14 @@ export async function convertToMod(inputs, options, env) {
   if (report.icon) w.png('_polymod_icon.png', report.icon);
   if (opts.intro) w.bytes('images/fm/intro.png', await env.loadAsset('fm/intro.png'));
 
-  w.text('LEEME.txt', [
-    `${modTitle} — mod generado por el conversor Funky Maker -> FNF (${CONVERTER_VERSION}).`,
+  w.text(t('mod.readmeFile'), [
+    t('mod.readmeHead', { title: modTitle, v: CONVERTER_VERSION }),
     '',
-    'Instalación: copia la carpeta "' + modId + '" dentro de la carpeta "mods" de Friday Night Funkin\' (v0.8.x)',
-    'y actívala en el menú de mods. ' + (opts.mode === 'freeplay'
-      ? 'Las canciones aparecen en Freeplay.'
-      : 'Las canciones aparecen en el Modo Historia y en Freeplay.'),
+    t('mod.readmeInstall', { id: modId }) + ' ' + t(opts.mode === 'freeplay' ? 'mod.whereFreeplay' : 'mod.whereWeek'),
     '',
-    'Canciones:',
+    t('mod.diff', { d: t(`diff.${opts.difficulty}Name`) }),
+    '',
+    t('mod.songs'),
     ...report.songs.map((s) => `  - ${s.title} (${s.id})`),
     '',
   ].join('\n'));

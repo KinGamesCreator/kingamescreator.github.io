@@ -1,6 +1,7 @@
 // Decodificador y codificador PNG en JavaScript puro (sin canvas).
 // Se usa JS puro para que los píxeles sean EXACTOS: el canvas del navegador
 // premultiplica el alfa y altera los píxeles casi transparentes.
+import { t } from './i18n.js';
 import { unzlibSync, zlibSync } from '../../vendor/fflate.js';
 
 const SIG = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -32,7 +33,7 @@ function paeth(a, b, c) {
  * @returns {{width:number,height:number,data:Uint8Array}}
  */
 export function decodePng(bytes) {
-  if (!isPng(bytes)) throw new Error('No es un PNG');
+  if (!isPng(bytes)) throw new Error(t('err.notPng'));
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let pos = 8;
   let width = 0, height = 0, depth = 8, ctype = 6, interlace = 0;
@@ -62,7 +63,7 @@ export function decodePng(bytes) {
     }
     pos = start + len + 4;
   }
-  if (!width || !height) throw new Error('PNG sin cabecera válida');
+  if (!width || !height) throw new Error(t('err.pngHeader'));
   let comp;
   if (idat.length === 1) comp = idat[0];
   else {
@@ -72,7 +73,7 @@ export function decodePng(bytes) {
   }
   const raw = unzlibSync(comp);
   const channels = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[ctype];
-  if (!channels) throw new Error('Tipo de color PNG no soportado: ' + ctype);
+  if (!channels) throw new Error(t('err.pngColor', { c: ctype }));
   const bpp = Math.max(1, (channels * depth) >> 3); // bytes por píxel (mín. 1) para el filtro
   const out = new Uint8Array(width * height * 4);
 
@@ -118,7 +119,7 @@ export function decodePng(bytes) {
             cur[i] = (line[i] + paeth(a, prev[i], c)) & 255;
           }
           break;
-        default: throw new Error('Filtro PNG inválido ' + f);
+        default: throw new Error(t('err.pngFilter', { f }));
       }
       // Convertir la línea a RGBA
       const oy = y0 + y * dy;

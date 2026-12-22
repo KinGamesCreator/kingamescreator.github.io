@@ -1,7 +1,8 @@
 // Interfaz web del conversor: asistente paso a paso (móvil primero).
 // Todo el trabajo se hace en el navegador.
-import { convertToMod, peekLevelName } from '../core/build.js';
+import { convertToMod, peekLevelName, STORY_DIFFICULTIES } from '../core/build.js';
 import { decodeWav, encodeOggVorbis } from '../core/audio.js';
+import { LANGS, getLang, setLang, t } from '../core/i18n.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -16,6 +17,7 @@ const state = {
   name: '',
   author: '',
   mode: '',
+  difficulty: '',
   levels: [], // { name, bytes, size, title, speed }
   draft: null, // nivel que se está configurando { ...nivel, index: -1 si es nuevo }
   busy: false,
@@ -26,11 +28,11 @@ let lastUrl = null;
 // --- Navegación ------------------------------------------------------------------------
 
 const screens = new Map([...document.querySelectorAll('.screen')].map((s) => [s.dataset.screen, s]));
-const ORDER = ['home', 'name', 'mode', 'levels', 'song', 'speed', 'export', 'work', 'done', 'error'];
+const ORDER = ['home', 'name', 'mode', 'diff', 'levels', 'song', 'speed', 'export', 'work', 'done', 'error'];
 let current = 'home';
 
 /** Pantalla a la que lleva el botón "atrás" de cada una. */
-const BACK = { name: 'home', mode: 'name', levels: 'mode', song: 'levels', speed: 'song', export: 'levels', done: null, error: 'export' };
+const BACK = { name: 'home', mode: 'name', diff: 'mode', levels: 'diff', song: 'levels', speed: 'song', export: 'levels', done: null, error: 'export' };
 
 function show(name, { push = true, back = false } = {}) {
   if (name === current) return;
@@ -51,13 +53,15 @@ function show(name, { push = true, back = false } = {}) {
 
 function updateBar() {
   const scr = screens.get(current);
-  const step = Number(scr.dataset.step || (scr.dataset.sub ? 3 : 0));
+  const step = Number(scr.dataset.step || (scr.dataset.sub ? 4 : 0));
   const dots = [...$('steps').children];
   dots.forEach((d, i) => {
     d.classList.toggle('on', i + 1 === step);
     d.classList.toggle('past', i + 1 < step);
   });
   $('steps').classList.toggle('off', !step);
+  document.body.dataset.screen = current;
+  document.querySelectorAll('#langs button').forEach((b) => { b.disabled = state.busy; });
   $('back').hidden = !BACK[current] || state.busy;
   $('log-box').classList.toggle('show', current === 'work' || current === 'done' || current === 'error');
 }
@@ -85,6 +89,7 @@ document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click'
 
 function onEnter(name) {
   if (name === 'name') setTimeout(() => $('mod-name').focus({ preventScroll: true }), 320);
+  if (name === 'diff') renderDiffs();
   if (name === 'levels') renderLevels();
   if (name === 'song') setTimeout(() => $('song-name').focus({ preventScroll: true }), 320);
   if (name === 'speed') startPreview();
@@ -93,11 +98,11 @@ function onEnter(name) {
 }
 
 function toast(msg) {
-  const t = $('toast');
-  t.textContent = msg;
-  t.classList.add('show');
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.remove('show'), 2800);
+  toast.timer = setTimeout(() => el.classList.remove('show'), 2800);
 }
 
 // --- Paso 1: nombre --------------------------------------------------------------------
@@ -117,13 +122,33 @@ $('name-next').addEventListener('click', () => {
 
 // --- Paso 2: tipo ----------------------------------------------------------------------
 
-document.querySelectorAll('.option').forEach((b) => b.addEventListener('click', () => {
+const modeCards = document.querySelectorAll('[data-mode]');
+modeCards.forEach((b) => b.addEventListener('click', () => {
   state.mode = b.dataset.mode;
-  document.querySelectorAll('.option').forEach((o) => o.classList.toggle('sel', o === b));
+  modeCards.forEach((o) => o.classList.toggle('sel', o === b));
+  setTimeout(() => show('diff'), 180);
+}));
+
+// --- Paso 3: dificultad ----------------------------------------------------------------
+
+const diffCards = document.querySelectorAll('[data-diff]');
+
+/** El Modo Historia de FNF no admite Erect ni Nightmare: solo se ofrecen en "solo Freeplay". */
+function renderDiffs() {
+  const week = state.mode !== 'freeplay';
+  if (week && !STORY_DIFFICULTIES.includes(state.difficulty)) state.difficulty = '';
+  diffCards.forEach((b) => {
+    b.hidden = week && !STORY_DIFFICULTIES.includes(b.dataset.diff);
+    b.classList.toggle('sel', b.dataset.diff === state.difficulty);
+  });
+}
+diffCards.forEach((b) => b.addEventListener('click', () => {
+  state.difficulty = b.dataset.diff;
+  renderDiffs();
   setTimeout(() => show('levels'), 180);
 }));
 
-// --- Paso 3: niveles -------------------------------------------------------------------
+// --- Paso 4: niveles -------------------------------------------------------------------
 
 function fmtSize(n) {
   return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
@@ -131,20 +156,21 @@ function fmtSize(n) {
 
 function speedName(s) {
   const fm = s / FM_TO_FNF;
-  if (Math.abs(fm - 2000) < 1) return 'Lento';
-  if (Math.abs(fm - 2500) < 1) return 'Normal';
-  if (Math.abs(fm - 3000) < 1) return 'Rápido';
-  if (Math.abs(fm - 3500) < 1) return 'Muy rápido';
-  return 'Velocidad ' + s.toFixed(2);
+  if (Math.abs(fm - 2000) < 1) return t('speed.slow');
+  if (Math.abs(fm - 2500) < 1) return t('speed.normal');
+  if (Math.abs(fm - 3000) < 1) return t('speed.fast');
+  if (Math.abs(fm - 3500) < 1) return t('speed.veryFast');
+  return t('speed.custom', { v: s.toFixed(2) });
 }
 
 function renderLevels() {
-  $('folder-name').textContent = state.name || 'Mi mod';
+  $('folder-name').textContent = state.name || t('levels.folder');
   const list = $('level-list');
   list.textContent = '';
   const tpl = $('level-tpl');
   state.levels.forEach((lv, i) => {
     const li = tpl.content.firstElementChild.cloneNode(true);
+    translate(li);
     li.querySelector('.lv-num').textContent = i + 1;
     li.querySelector('.lv-title').textContent = lv.title;
     li.querySelector('.lv-meta').textContent = `${speedName(lv.speed)} · ${fmtSize(lv.size)}`;
@@ -158,12 +184,12 @@ function renderLevels() {
     li.querySelector('.del').addEventListener('click', () => {
       state.levels.splice(i, 1);
       renderLevels();
-      toast(`"${lv.title}" quitado`);
+      toast(t('levels.removed', { title: lv.title }));
     });
     list.append(li);
   });
   $('levels-next').disabled = state.levels.length === 0;
-  $('add-level').lastChild.textContent = state.levels.length ? ' Añadir otro' : ' Añadir nivel';
+  $('add-level').lastChild.textContent = ' ' + t(state.levels.length ? 'levels.addMore' : 'levels.add');
 }
 
 function moveLevel(i, d) {
@@ -179,14 +205,14 @@ $('file-input').addEventListener('change', async (e) => {
   e.target.value = '';
   if (!file) return;
   if (!/\.(fnmm|fmp|fml|zip)$/i.test(file.name)) {
-    toast('Ese archivo no es un nivel de Funky Maker (.fml, .fmp o .fnmm)');
+    toast(t('levels.badFile'));
     return;
   }
   let bytes;
   try {
     bytes = new Uint8Array(await file.arrayBuffer());
   } catch (err) {
-    toast('No se pudo leer el archivo');
+    toast(t('levels.readFail'));
     return;
   }
   const title = peekLevelName(bytes) || file.name.replace(/\.[^.]+$/, '');
@@ -200,15 +226,21 @@ function editLevel(i) {
   openDraft();
 }
 
-function openDraft() {
+function renderDraftTexts() {
   const d = state.draft;
-  const label = d.index < 0 ? `Nivel ${state.levels.length + 1}` : `Editar nivel ${d.index + 1}`;
+  if (!d) return;
+  const label = d.index < 0 ? t('song.new', { n: state.levels.length + 1 }) : t('song.edit', { n: d.index + 1 });
   $('song-kicker').textContent = label;
   $('speed-kicker').textContent = label;
+  $('speed-done').textContent = t(d.index < 0 ? 'speed.add' : 'speed.save');
+}
+
+function openDraft() {
+  const d = state.draft;
+  renderDraftTexts();
   $('song-file').textContent = `${d.name} · ${fmtSize(d.size)}`;
   $('song-name').value = d.title;
   $('song-next').disabled = !d.title.trim();
-  $('speed-done').textContent = d.index < 0 ? 'Añadir a la carpeta' : 'Guardar cambios';
   setSpeed(d.speed);
   show('song');
 }
@@ -230,7 +262,7 @@ $('speed-done').addEventListener('click', () => {
   if (d.index < 0) state.levels.push(lv);
   else state.levels[d.index] = lv;
   state.draft = null;
-  // Volver a la entrada "levels" del historial: así "atrás" desde la carpeta va al paso 2.
+  // Volver a la entrada "levels" del historial: así "atrás" desde la carpeta va al paso 3.
   history.go(-2);
 });
 
@@ -424,12 +456,24 @@ function stopPreview() {
   previewRaf = 0;
 }
 
-// --- Paso 4: exportar --------------------------------------------------------------------
+// --- Paso 5: exportar --------------------------------------------------------------------
 
 function renderSummary() {
   $('sum-name').textContent = state.name;
-  $('sum-mode').textContent = state.mode === 'freeplay' ? 'Solo Freeplay' : 'Semana';
-  $('sum-levels').textContent = state.levels.length === 1 ? state.levels[0].title : `${state.levels.length} niveles`;
+  $('sum-mode').textContent = t(state.mode === 'freeplay' ? 'export.freeplay' : 'export.week');
+  $('sum-diff').textContent = t('diff.' + (state.difficulty || 'normal') + 'Name');
+  $('sum-levels').textContent = state.levels.length === 1 ? state.levels[0].title : t('export.nLevels', { n: state.levels.length });
+}
+
+let result = null; // datos del último mod creado { size, songs, secs, warns, mode }
+function renderDone() {
+  if (!result) return;
+  const r = result;
+  $('download').textContent = t('done.download', { size: fmtSize(r.size) });
+  $('done-info').textContent = t(r.songs === 1 ? 'done.info1' : 'done.infoN', { n: r.songs, s: r.secs });
+  $('done-warn').hidden = !r.warns;
+  $('done-warn').textContent = r.warns ? t('done.warns', { n: r.warns }) : '';
+  $('howto-where').textContent = t(r.mode === 'freeplay' ? 'done.how3freeplay' : 'done.how3week');
 }
 
 function log(msg, cls = '') {
@@ -455,7 +499,7 @@ const yieldUI = () => new Promise((r) => setTimeout(r, 0));
 
 async function loadAsset(path) {
   const r = await fetch(new URL('../../assets/' + path, import.meta.url));
-  if (!r.ok) throw new Error('No se pudo cargar ' + path);
+  if (!r.ok) throw new Error(t('err.asset', { path }));
   return new Uint8Array(await r.arrayBuffer());
 }
 
@@ -518,7 +562,7 @@ $('build').addEventListener('click', async () => {
   $('log').textContent = '';
   if (lastUrl) URL.revokeObjectURL(lastUrl);
   lastUrl = null;
-  setProgress(0, 'Empezando');
+  setProgress(0, t('work.start'));
   show('work');
   let wakeLock = null;
   try {
@@ -531,6 +575,7 @@ $('build').addEventListener('click', async () => {
       title: state.name,
       author: state.author,
       mode: state.mode || 'week',
+      difficulty: state.difficulty || 'normal',
       intro: true,
       arrowStyle: $('opt-fm-arrows').checked ? 'fm' : 'fnf',
       pillarbox: $('opt-pillarbox').checked,
@@ -540,13 +585,13 @@ $('build').addEventListener('click', async () => {
     const env = {
       loadAsset, curves, decodeImage, encodeOgg, renderTitle,
       yield: yieldUI,
-      log: (m) => {
+      log: (m, kind) => {
         log(m);
         let text = m.replace(/^\[[^\]]*\]\s*/, '');
-        if (text.startsWith('Listo')) text = 'Nivel terminado';
-        setProgress(undefined, (n > 1 ? `Nivel ${current + 1} de ${n}: ` : '') + text);
+        if (kind === 'done') text = t('work.levelDone');
+        setProgress(undefined, (n > 1 ? t('work.levelOf', { i: current + 1, n }) : '') + text);
       },
-      warn: (m) => log('Aviso: ' + m, 'warn'),
+      warn: (m) => log(t('work.warn') + m, 'warn'),
       progress: (i, f) => {
         current = i;
         setProgress((i + f) / n * 0.97);
@@ -554,23 +599,24 @@ $('build').addEventListener('click', async () => {
     };
     const t0 = performance.now();
     const res = await convertToMod(inputs, options, env);
-    setProgress(1, 'Listo');
+    setProgress(1, t('work.done'));
     const blob = new Blob([res.zip], { type: 'application/zip' });
     lastUrl = URL.createObjectURL(blob);
     $('download').href = lastUrl;
     $('download').download = res.fileName;
-    $('download').textContent = `Descargar mod (${fmtSize(res.zip.length)})`;
-    const songs = res.report.songs.length;
-    $('done-info').textContent = `${songs === 1 ? '1 canción' : songs + ' canciones'} en ${((performance.now() - t0) / 1000).toFixed(1)} s.`;
-    const warns = res.report.warnings.length;
-    $('done-warn').hidden = !warns;
-    $('done-warn').textContent = warns ? `${warns} aviso(s): mira "Detalles" abajo.` : '';
-    $('howto-where').textContent = options.mode === 'freeplay' ? 'Freeplay' : 'el Modo Historia y en Freeplay';
+    result = {
+      size: res.zip.length,
+      songs: res.report.songs.length,
+      secs: ((performance.now() - t0) / 1000).toFixed(1),
+      warns: res.report.warnings.length,
+      mode: options.mode,
+    };
+    renderDone();
     state.busy = false;
     show('done');
   } catch (e) {
     console.error(e);
-    log('Error: ' + (e && e.message ? e.message : e), 'err');
+    log(t('work.error') + (e && e.message ? e.message : e), 'err');
     $('error-text').textContent = e && e.message ? e.message : String(e);
     state.busy = false;
     show('error');
@@ -587,6 +633,7 @@ $('restart').addEventListener('click', () => {
   state.name = '';
   state.author = '';
   state.mode = '';
+  state.difficulty = '';
   $('mod-name').value = '';
   $('mod-author').value = '';
   $('name-next').disabled = true;
@@ -601,6 +648,49 @@ window.addEventListener('beforeunload', (e) => {
   }
 });
 
+// --- Idioma ------------------------------------------------------------------------------
+
+/** Pone los textos fijos de [root] (atributos data-i18n*) en el idioma actual. */
+function translate(root) {
+  root.querySelectorAll('[data-i18n]').forEach((e) => { e.textContent = t(e.dataset.i18n); });
+  root.querySelectorAll('[data-i18n-html]').forEach((e) => { e.innerHTML = t(e.dataset.i18nHtml); });
+  root.querySelectorAll('[data-i18n-ph]').forEach((e) => { e.placeholder = t(e.dataset.i18nPh); });
+  root.querySelectorAll('[data-i18n-aria]').forEach((e) => e.setAttribute('aria-label', t(e.dataset.i18nAria)));
+}
+
+function applyLang(lang) {
+  setLang(lang);
+  document.documentElement.lang = getLang();
+  document.title = t('page.title');
+  $('langs').setAttribute('aria-label', t('lang'));
+  document.querySelectorAll('#langs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === getLang())));
+  translate(document);
+  // Textos que dependen del estado
+  renderLevels();
+  renderDraftTexts();
+  renderSummary();
+  renderDone();
+}
+
+/** Idioma guardado; si no, el del dispositivo; si no es uno de los tres, inglés (como la app). */
+function initialLang() {
+  try {
+    const saved = localStorage.getItem('fm-lang');
+    if (LANGS.includes(saved)) return saved;
+  } catch (e) { /* almacenamiento bloqueado */ }
+  for (const l of navigator.languages || [navigator.language || '']) {
+    const code = l.slice(0, 2).toLowerCase();
+    if (LANGS.includes(code)) return code;
+  }
+  return 'en';
+}
+
+document.querySelectorAll('#langs button').forEach((b) => b.addEventListener('click', () => {
+  applyLang(b.dataset.lang);
+  try { localStorage.setItem('fm-lang', b.dataset.lang); } catch (e) { /* nada */ }
+}));
+
 // Arranque
+applyLang(initialLang());
 screens.get('home').classList.add('active');
 updateBar();

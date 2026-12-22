@@ -25,7 +25,7 @@ El mismo núcleo funciona en Node, útil para pruebas o conversiones por lotes:
 node tools/convert.mjs "nivel.fnmm" "otro.fml" -o mimod.zip --title "Mi mod" --author "Yo"
 ```
 
-Opciones: `--speed 2.1`, `--arrows fnf|fm`, `--no-pillarbox`, `--freeplay` (solo Freeplay), `--no-intro`, `--unzip` (escribe la carpeta
+Opciones: `--speed 2.1`, `--arrows fnf|fm`, `--no-pillarbox`, `--difficulty easy|normal|hard|erect|nightmare` (las dos últimas, solo con `--freeplay`), `--freeplay` (solo Freeplay), `--no-intro`, `--unzip` (escribe la carpeta
 del mod en vez del ZIP). También acepta una carpeta de nivel ya descomprimida.
 En Node la música MP3/Opus no se puede convertir (en la web sí, con WebAudio); WAV y Ogg Vorbis sí.
 

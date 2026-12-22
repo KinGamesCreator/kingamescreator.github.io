@@ -13,12 +13,18 @@
 <body>
   <div class="bg" aria-hidden="true"><span></span><span></span><span></span></div>
 
+  <nav class="langs" id="langs" aria-label="Idioma">
+    <button data-lang="en" aria-label="English" title="English"><img src="assets/web/flag_en.png" alt="" width="120" height="120"></button>
+    <button data-lang="es" aria-label="Español" title="Español"><img src="assets/web/flag_es.png" alt="" width="120" height="120"></button>
+    <button data-lang="pt" aria-label="Português" title="Português"><img src="assets/web/flag_pt.png" alt="" width="120" height="120"></button>
+  </nav>
+
   <div class="app">
     <header class="bar">
-      <button id="back" class="icon-btn" aria-label="Atrás" hidden>
+      <button id="back" class="icon-btn" aria-label="Atrás" data-i18n-aria="back" hidden>
         <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
-      <div class="steps" id="steps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="steps" id="steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <span class="bar-space"></span>
     </header>
 
@@ -27,41 +33,41 @@
       <section class="screen" data-screen="home">
         <div class="hero">
           <img class="logo" src="assets/web/logo.png" alt="Funky Maker" width="360" height="284">
-          <div class="to">a <b>Friday Night Funkin'</b></div>
-          <p class="lead">Convierte tus niveles en un mod para FNF en un minuto. Todo pasa en tu dispositivo: no se sube nada.</p>
+          <div class="to"><span data-i18n="home.to">a</span> <b>Friday Night Funkin'</b></div>
+          <p class="lead" data-i18n="home.lead">Convierte tus niveles en un mod para FNF en un minuto. Todo pasa en tu dispositivo: no se sube nada.</p>
         </div>
         <div class="foot">
-          <button class="btn primary big" data-go="name">Empezar</button>
-          <p class="fine">Compatible con FNF V-Slice 0.8 en PC y móvil</p>
+          <button class="btn primary big" data-go="name" data-i18n="home.start">Empezar</button>
+          <p class="fine" data-i18n="home.compat">Compatible con FNF V-Slice 0.8 en PC y móvil</p>
         </div>
       </section>
 
       <!-- Paso 1: nombre -->
       <section class="screen" data-screen="name" data-step="1">
         <div class="head">
-          <span class="kicker">Paso 1 de 4</span>
-          <h1>Ponle nombre a tu mod</h1>
+          <span class="kicker" data-i18n="step1">Paso 1 de 5</span>
+          <h1 data-i18n="name.title">Ponle nombre a tu mod</h1>
         </div>
         <div class="body">
           <label class="field">
-            <span>Nombre del mod</span>
-            <input id="mod-name" type="text" maxlength="40" placeholder="Mi mod de Funky Maker" autocomplete="off" enterkeyhint="next">
+            <span data-i18n="name.mod">Nombre del mod</span>
+            <input id="mod-name" type="text" maxlength="40" placeholder="Mi mod de Funky Maker" data-i18n-ph="name.modPh" autocomplete="off" enterkeyhint="next">
           </label>
           <label class="field">
-            <span>Autor <em>(opcional)</em></span>
-            <input id="mod-author" type="text" maxlength="40" placeholder="Tu nombre" autocomplete="off" enterkeyhint="done">
+            <span><i data-i18n="name.author">Autor</i> <em data-i18n="name.optional">(opcional)</em></span>
+            <input id="mod-author" type="text" maxlength="40" placeholder="Tu nombre" data-i18n-ph="name.authorPh" autocomplete="off" enterkeyhint="done">
           </label>
         </div>
         <div class="foot">
-          <button class="btn primary big" id="name-next" disabled>Siguiente</button>
+          <button class="btn primary big" id="name-next" disabled data-i18n="next">Siguiente</button>
         </div>
       </section>
 
       <!-- Paso 2: tipo -->
       <section class="screen" data-screen="mode" data-step="2">
         <div class="head">
-          <span class="kicker">Paso 2 de 4</span>
-          <h1>¿Cómo quieres exportarlo?</h1>
+          <span class="kicker" data-i18n="step2">Paso 2 de 5</span>
+          <h1 data-i18n="mode.title">¿Cómo quieres exportarlo?</h1>
         </div>
         <div class="body options">
           <button class="option" data-mode="week">
@@ -69,8 +75,8 @@
               <svg viewBox="0 0 48 48"><rect x="7" y="10" width="34" height="28" rx="5"/><path d="M15 20h18M15 27h12"/></svg>
             </span>
             <span class="opt-text">
-              <b>SEMANA</b>
-              <span>Sale en el Modo Historia como una semana nueva con todos tus niveles seguidos, y también en Freeplay.</span>
+              <b data-i18n="mode.week">SEMANA</b>
+              <span data-i18n="mode.weekDesc">Sale en el Modo Historia como una semana nueva con todos tus niveles seguidos, y también en Freeplay.</span>
             </span>
           </button>
           <button class="option" data-mode="freeplay">
@@ -78,18 +84,64 @@
               <svg viewBox="0 0 48 48"><circle cx="17" cy="33" r="6"/><circle cx="34" cy="29" r="6"/><path d="M23 33V12l17-4v21"/></svg>
             </span>
             <span class="opt-text">
-              <b>SOLO FREEPLAY</b>
-              <span>Las canciones aparecen sueltas en Freeplay para jugarlas cuando quieras. No añade nada al Modo Historia.</span>
+              <b data-i18n="mode.freeplay">SOLO FREEPLAY</b>
+              <span data-i18n="mode.freeplayDesc">Las canciones aparecen sueltas en Freeplay para jugarlas cuando quieras. No añade nada al Modo Historia.</span>
             </span>
           </button>
         </div>
       </section>
 
-      <!-- Paso 3: niveles -->
-      <section class="screen" data-screen="levels" data-step="3">
+      <!-- Paso 3: dificultad -->
+      <section class="screen" data-screen="diff" data-step="3">
         <div class="head">
-          <span class="kicker">Paso 3 de 4</span>
-          <h1>Tus niveles</h1>
+          <span class="kicker" data-i18n="step3">Paso 3 de 5</span>
+          <h1 data-i18n="diff.title">Elige la dificultad</h1>
+        </div>
+        <div class="body options">
+          <button class="option compact" data-diff="easy">
+            <span class="opt-icon"><svg viewBox="0 0 48 48"><path d="M10 38v-6M19 38V26M28 38V19M37 38V11"/></svg></span>
+            <span class="opt-text">
+              <b data-i18n="diff.easy">FÁCIL</b>
+              <span data-i18n="diff.easyDesc"></span>
+            </span>
+          </button>
+          <button class="option compact" data-diff="normal">
+            <span class="opt-icon"><svg viewBox="0 0 48 48"><path d="M10 38v-6M19 38V26M28 38V19M37 38V11"/></svg></span>
+            <span class="opt-text">
+              <b data-i18n="diff.normal">NORMAL</b>
+              <span data-i18n="diff.normalDesc"></span>
+            </span>
+          </button>
+          <button class="option compact" data-diff="hard">
+            <span class="opt-icon"><svg viewBox="0 0 48 48"><path d="M10 38v-6M19 38V26M28 38V19M37 38V11"/></svg></span>
+            <span class="opt-text">
+              <b data-i18n="diff.hard">DIFÍCIL</b>
+              <span data-i18n="diff.hardDesc"></span>
+            </span>
+          </button>
+          <button class="option compact" data-diff="erect" data-freeplay-only>
+            <span class="opt-icon"><svg viewBox="0 0 48 48"><path d="M10 38v-6M19 38V26M28 38V19M37 38V11"/></svg></span>
+            <span class="opt-text">
+              <b data-i18n="diff.erect">ERECT</b>
+              <span data-i18n="diff.erectDesc"></span>
+            </span>
+          </button>
+          <button class="option compact" data-diff="nightmare" data-freeplay-only>
+            <span class="opt-icon"><svg viewBox="0 0 48 48"><path d="M10 38v-6M19 38V26M28 38V19M37 38V11"/></svg></span>
+            <span class="opt-text">
+              <b data-i18n="diff.nightmare">NIGHTMARE</b>
+              <span data-i18n="diff.nightmareDesc"></span>
+            </span>
+          </button>
+          <p class="hint" data-i18n="diff.hint">En Freeplay, tus canciones salen al poner esta dificultad.</p>
+        </div>
+      </section>
+
+      <!-- Paso 4: niveles -->
+      <section class="screen" data-screen="levels" data-step="4">
+        <div class="head">
+          <span class="kicker" data-i18n="step4">Paso 4 de 5</span>
+          <h1 data-i18n="levels.title">Tus niveles</h1>
         </div>
         <div class="body">
           <div class="folder" id="folder">
@@ -98,8 +150,8 @@
               <ol class="level-list" id="level-list"></ol>
               <div class="empty" id="empty">
                 <svg viewBox="0 0 64 64"><path d="M8 18a4 4 0 0 1 4-4h12l5 5h23a4 4 0 0 1 4 4v25a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z"/><path d="M32 28v14M25 35h14"/></svg>
-                <p>Carpeta vacía</p>
-                <span>Añade un nivel de Funky Maker (.fml, .fmp o .fnmm)</span>
+                <p data-i18n="levels.empty">Carpeta vacía</p>
+                <span data-i18n="levels.emptyHint">Añade un nivel de Funky Maker (.fml, .fmp o .fnmm)</span>
               </div>
             </div>
           </div>
@@ -109,7 +161,7 @@
             <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
             Añadir nivel
           </button>
-          <button class="btn primary" id="levels-next" disabled>Siguiente</button>
+          <button class="btn primary" id="levels-next" disabled data-i18n="next">Siguiente</button>
         </div>
         <input id="file-input" type="file" hidden>
       </section>
@@ -118,17 +170,17 @@
       <section class="screen" data-screen="song" data-sub="levels">
         <div class="head">
           <span class="kicker" id="song-kicker">Nuevo nivel</span>
-          <h1>¿Cómo se llama la canción?</h1>
+          <h1 data-i18n="song.title">¿Cómo se llama la canción?</h1>
         </div>
         <div class="body">
           <div class="file-chip" id="song-file"></div>
           <label class="field">
-            <span>Nombre en FNF</span>
+            <span data-i18n="song.name">Nombre en FNF</span>
             <input id="song-name" type="text" maxlength="40" autocomplete="off" enterkeyhint="next">
           </label>
         </div>
         <div class="foot">
-          <button class="btn primary big" id="song-next" disabled>Siguiente</button>
+          <button class="btn primary big" id="song-next" disabled data-i18n="next">Siguiente</button>
         </div>
       </section>
 
@@ -136,55 +188,56 @@
       <section class="screen" data-screen="speed" data-sub="levels">
         <div class="head">
           <span class="kicker" id="speed-kicker">Nuevo nivel</span>
-          <h1>Velocidad de las notas</h1>
+          <h1 data-i18n="speed.title">Velocidad de las notas</h1>
         </div>
         <div class="body speed-body">
           <div class="preview">
-            <canvas id="preview" aria-label="Vista previa de la velocidad"></canvas>
-            <div class="speed-value"><b id="speed-num">2.1</b><span>velocidad FNF</span></div>
+            <canvas id="preview" aria-label="Vista previa de la velocidad" data-i18n-aria="speed.preview"></canvas>
+            <div class="speed-value"><b id="speed-num">2.1</b><span data-i18n="speed.fnf">velocidad FNF</span></div>
           </div>
           <div class="presets" id="presets">
-            <button data-fm="2000">Lento</button>
-            <button data-fm="2500">Normal</button>
-            <button data-fm="3000">Rápido</button>
-            <button data-fm="3500">Muy rápido</button>
+            <button data-fm="2000" data-i18n="speed.slow">Lento</button>
+            <button data-fm="2500" data-i18n="speed.normal">Normal</button>
+            <button data-fm="3000" data-i18n="speed.fast">Rápido</button>
+            <button data-fm="3500" data-i18n="speed.veryFast">Muy rápido</button>
           </div>
-          <input id="speed-range" class="range" type="range" min="1" max="4" step="0.01" value="2.1" aria-label="Ajuste fino">
-          <p class="hint">Los ajustes son las velocidades de Funky Maker.</p>
+          <input id="speed-range" class="range" type="range" min="1" max="4" step="0.01" value="2.1" aria-label="Ajuste fino" data-i18n-aria="speed.fine">
+          <p class="hint" data-i18n="speed.hint">Los ajustes son las velocidades de Funky Maker.</p>
         </div>
         <div class="foot">
           <button class="btn primary big" id="speed-done">Guardar nivel</button>
         </div>
       </section>
 
-      <!-- Paso 4: exportar -->
-      <section class="screen" data-screen="export" data-step="4">
+      <!-- Paso 5: exportar -->
+      <section class="screen" data-screen="export" data-step="5">
         <div class="head">
-          <span class="kicker">Paso 4 de 4</span>
-          <h1>Todo listo</h1>
+          <span class="kicker" data-i18n="step5">Paso 5 de 5</span>
+          <h1 data-i18n="export.title">Todo listo</h1>
         </div>
         <div class="body">
           <div class="summary">
             <div><span>Mod</span><b id="sum-name"></b></div>
-            <div><span>Tipo</span><b id="sum-mode"></b></div>
-            <div><span>Niveles</span><b id="sum-levels"></b></div>
+            <div><span data-i18n="export.type">Tipo</span><b id="sum-mode"></b></div>
+            <div><span data-i18n="export.diff">Dificultad</span><b id="sum-diff"></b></div>
+            <div><span data-i18n="export.levels">Niveles</span><b id="sum-levels"></b></div>
           </div>
           <details class="adv">
-            <summary>Opciones avanzadas</summary>
+            <summary data-i18n="export.adv">Opciones avanzadas</summary>
             <label class="toggle">
               <input id="opt-pillarbox" type="checkbox" checked>
               <span class="sw"></span>
-              <span class="lbl"><b>Bandas negras en niveles verticales</b><em>El escenario se ve a 2:3, como Funky Maker en PC.</em></span>
+              <span class="lbl"><b data-i18n="export.bars">Bandas negras en niveles verticales</b><em data-i18n="export.barsDesc">El escenario se ve a 2:3, como Funky Maker en PC.</em></span>
             </label>
             <label class="toggle">
               <input id="opt-fm-arrows" type="checkbox">
               <span class="sw"></span>
-              <span class="lbl"><b>Flechas de Funky Maker en todas las notas</b><em>Si no, solo las notas especiales usan su estilo.</em></span>
+              <span class="lbl"><b data-i18n="export.arrows">Flechas de Funky Maker en todas las notas</b><em data-i18n="export.arrowsDesc">Si no, solo las notas especiales usan su estilo.</em></span>
             </label>
           </details>
         </div>
         <div class="foot">
-          <button class="btn primary big" id="build">Crear mod</button>
+          <button class="btn primary big" id="build" data-i18n="export.build">Crear mod</button>
         </div>
       </section>
 
@@ -195,9 +248,9 @@
             <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="val" id="ring-val" cx="60" cy="60" r="52"/></svg>
             <b id="ring-pct">0%</b>
           </div>
-          <h1 class="work-title">Creando tu mod…</h1>
+          <h1 class="work-title" data-i18n="work.title">Creando tu mod…</h1>
           <p class="work-status" id="work-status">Empezando</p>
-          <p class="fine">No cierres esta página.</p>
+          <p class="fine" data-i18n="work.keep">No cierres esta página.</p>
         </div>
       </section>
 
@@ -207,21 +260,21 @@
           <div class="done-badge">
             <svg viewBox="0 0 48 48"><path d="M13 25l7 7 15-16"/></svg>
           </div>
-          <h1>¡Tu mod está listo!</h1>
+          <h1 data-i18n="done.title">¡Tu mod está listo!</h1>
           <p class="lead" id="done-info"></p>
           <a class="btn primary big" id="download" href="#" download>Descargar</a>
           <p class="warn-line" id="done-warn" hidden></p>
           <details class="adv howto">
-            <summary>Cómo instalarlo</summary>
+            <summary data-i18n="done.howto">Cómo instalarlo</summary>
             <ol>
-              <li>Descomprime el ZIP. Dentro hay una carpeta con el nombre del mod.</li>
-              <li>Copia esa carpeta dentro de la carpeta <code>mods</code> de Friday Night Funkin' (en móvil, la carpeta <code>mods</code> del juego en el almacenamiento).</li>
-              <li>Abre el juego y activa el mod en el menú de mods. Las canciones salen en <span id="howto-where">el Modo Historia y en Freeplay</span>.</li>
+              <li data-i18n="done.how1">Descomprime el ZIP. Dentro hay una carpeta con el nombre del mod.</li>
+              <li data-i18n-html="done.how2">Copia esa carpeta dentro de la carpeta <code>mods</code> de Friday Night Funkin' (en móvil, la carpeta <code>mods</code> del juego en el almacenamiento).</li>
+              <li id="howto-where"></li>
             </ol>
           </details>
         </div>
         <div class="foot">
-          <button class="btn ghost" id="restart">Crear otro mod</button>
+          <button class="btn ghost" id="restart" data-i18n="done.again">Crear otro mod</button>
         </div>
       </section>
 
@@ -231,17 +284,17 @@
           <div class="done-badge bad">
             <svg viewBox="0 0 48 48"><path d="M16 16l16 16M32 16L16 32"/></svg>
           </div>
-          <h1>Algo ha fallado</h1>
+          <h1 data-i18n="error.title">Algo ha fallado</h1>
           <p class="lead" id="error-text"></p>
         </div>
         <div class="foot">
-          <button class="btn primary big" data-go="export">Volver</button>
+          <button class="btn primary big" data-go="export" data-i18n="error.back">Volver</button>
         </div>
       </section>
     </main>
 
     <details class="log-box" id="log-box">
-      <summary>Detalles</summary>
+      <summary data-i18n="details">Detalles</summary>
       <div id="log"></div>
     </details>
   </div>
@@ -255,9 +308,9 @@
         <span class="lv-text"><b class="lv-title"></b><span class="lv-meta"></span></span>
       </button>
       <span class="lv-actions">
-        <button class="mini up" aria-label="Subir"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
-        <button class="mini down" aria-label="Bajar"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-        <button class="mini del" aria-label="Quitar"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+        <button class="mini up" aria-label="Subir" data-i18n-aria="levels.up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+        <button class="mini down" aria-label="Bajar" data-i18n-aria="levels.down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button class="mini del" aria-label="Quitar" data-i18n-aria="levels.del"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
       </span>
     </li>
   </template>

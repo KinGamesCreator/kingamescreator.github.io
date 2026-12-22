@@ -55,6 +55,29 @@ body {
   padding-top: var(--safe-t);
 }
 
+/* Idiomas: banderas de la app, arriba a la izquierda. En móvil solo en el
+   inicio, porque en los pasos ese sitio es del botón "atrás". */
+.langs {
+  position: fixed; z-index: 3;
+  left: calc(12px + env(safe-area-inset-left, 0px)); top: calc(10px + var(--safe-t));
+  display: flex; gap: 6px;
+  opacity: 0; visibility: hidden;
+  transition: opacity 0.2s, visibility 0s linear 0.2s;
+}
+body[data-screen="home"] .langs { opacity: 1; visibility: visible; transition-delay: 0s; }
+.langs button {
+  width: 44px; height: 44px; padding: 0;
+  display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: transparent; cursor: pointer;
+  transition: background 0.2s, transform 0.12s;
+}
+.langs img { width: 32px; height: 32px; opacity: 0.8; transition: width 0.2s, height 0.2s, opacity 0.2s; }
+.langs button:hover img { opacity: 1; }
+.langs button:active { transform: scale(0.92); }
+.langs button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.2); }
+.langs button[aria-pressed="true"] img { width: 38px; height: 38px; opacity: 1; }
+.langs button:disabled { pointer-events: none; }
+
 /* Barra superior */
 .bar {
   display: flex; align-items: center; gap: 12px;
@@ -150,6 +173,7 @@ h1 {
 /* Campos */
 .field { display: block; margin-bottom: 18px; }
 .field > span { display: block; font-size: 14px; color: var(--muted); margin: 0 0 8px 4px; font-weight: 600; }
+.field i { font-style: normal; }
 .field em { font-style: normal; opacity: 0.7; font-weight: 400; }
 .field input {
   width: 100%; height: 58px; padding: 0 18px;
@@ -181,6 +205,18 @@ h1 {
 .opt-icon svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .opt-text b { display: block; font-size: 17px; letter-spacing: 0.04em; margin-bottom: 4px; }
 .opt-text span { color: var(--muted); font-size: 14.5px; line-height: 1.4; }
+
+/* Dificultad: tarjetas más bajas, con un color por dificultad */
+.option.compact { padding: 12px 14px; }
+.option[hidden] { display: none; }
+.option.compact .opt-icon { width: 48px; height: 48px; border-radius: 14px; background: color-mix(in srgb, var(--dc) 22%, transparent); }
+.option.compact .opt-icon svg { stroke: var(--dc); stroke-width: 5; }
+.option.compact .opt-text b { margin-bottom: 1px; }
+[data-diff="easy"] { --dc: #34d399; }
+[data-diff="normal"] { --dc: #f6c14b; }
+[data-diff="hard"] { --dc: #ff6b6b; }
+[data-diff="erect"] { --dc: #ff7ad9; }
+[data-diff="nightmare"] { --dc: #b38bff; }
 
 /* Carpeta de niveles (paso 3) */
 .folder { position: relative; margin-top: 6px; }
@@ -364,6 +400,7 @@ code { background: rgba(255, 255, 255, 0.1); padding: 1px 6px; border-radius: 6p
     backdrop-filter: blur(20px);
     overflow: hidden;
   }
+  .langs { left: 20px; top: 20px; opacity: 1; visibility: visible; }
   .screen { padding: 8px 30px 0; }
   .foot { padding-bottom: 26px; }
 }
