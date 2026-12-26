@@ -37,6 +37,8 @@ Un ZIP con una carpeta `fm-<nombre>-<hash>/` para copiar en `mods/`:
 |---|---|
 | `_polymod_meta.json`, `_polymod_icon.png` | datos del mod (API `0.8.0`) |
 | `data/levels/<mod>.json` + `images/storymenu/titles/<mod>.png` | semana del Modo Historia (y así salen en Freeplay) |
+| `images/storymenu/backgrounds/…`, `images/storymenu/props/…` | fondo y personajes de la semana |
+| `scripts/modules/<mod>.hxc`, `images/fm/gameover-*.png` | pantalla de muerte |
 | `data/songs/<id>/<id>-metadata.json`, `-chart.json` | BPM, personajes, escenario y notas (formato 2.2.4 / 2.0.0) |
 | `songs/<id>/Inst.ogg` | música (los Ogg Vorbis se copian; el resto se codifica a Vorbis) |
 | `data/stages/<id>.json` + `scripts/stages/<id>.hxc` | escenario vacío + script que reproduce Funky Maker |
@@ -44,6 +46,13 @@ Un ZIP con una carpeta `fm-<nombre>-<hash>/` para copiar en `mods/`:
 | `images/fm/<id>/<n>.png` + `.xml` | sprites en atlas Sparrow |
 | `data/characters/<id>-o.json`, `images/icons/…`, `images/freeplay/icons/…` | rival invisible con el icono del nivel |
 | `data/notestyles/…`, `scripts/notekinds/…`, `images/fm/notes/…` | flechas especiales de Funky Maker |
+
+## Novedades 1.2
+
+- Paso "Aspecto": vista previa del menú de FNF con fondo, personajes animados y título sacados del nivel (`js/core/appearance.js`). Se puede cambiar el fondo (color o imagen propia), los personajes (hasta 3), el título (estilo, color o logo) y el icono del mod.
+- El fondo automático usa el primer momento de la canción con escenario, jugador y rival visibles, porque muchos niveles empiezan con todo oculto.
+- Estrellas de Freeplay calculadas con las notas (ajustadas con las canciones oficiales de FNF), y artista y autor por canción.
+- Pantalla de muerte común a todos los niveles (`scripts/modules/<mod>.hxc`): una flecha que se parte, sin personaje concreto. La música y los controles son los de FNF.
 
 ## Novedades 1.1
 
@@ -75,13 +84,15 @@ El script de escenario (`js/core/runtime.js`) es una traducción del código de 
 - **Iconos**: sprites animados del nivel, con cambio a "perdiendo" y el rebote por pulso.
 - **Interfaz**: `GUI` oculta/muestra el HUD con el mismo fundido.
 
-Lo que es de FNF y no se toca: juicios, puntuación, controles, menús y la pantalla de
-game over (con el novio de FNF).
+Lo que es de FNF y no se toca: juicios, puntuación, controles, menús, cuenta atrás y las
+músicas de pausa y de game over.
 
 ## Estructura del código
 
 ```
 index.html, css/, js/ui/main.js   interfaz
+js/ui/look.js                     paso "Aspecto" y vista previa del menú
+js/core/appearance.js             fondo, personajes, icono y estrellas a partir del nivel
 js/core/level.js                  abrir niveles + actualizar formatos antiguos (port de LevelUpgrader)
 js/core/atlas.js                  sprites → atlas (reutiliza el de .fml; empaqueta .fmp)
 js/core/png.js, image.js          PNG y operaciones de imagen en JS puro (píxeles exactos)

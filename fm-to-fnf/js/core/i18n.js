@@ -35,11 +35,12 @@ export const TEXTS = {
   'home.compat': ['Works with FNF V-Slice 0.8 on PC and mobile', 'Compatible con FNF V-Slice 0.8 en PC y móvil', 'Compatível com FNF V-Slice 0.8 no PC e no celular'],
 
   // Pasos
-  'step1': ['Step 1 of 5', 'Paso 1 de 5', 'Passo 1 de 5'],
-  'step2': ['Step 2 of 5', 'Paso 2 de 5', 'Passo 2 de 5'],
-  'step3': ['Step 3 of 5', 'Paso 3 de 5', 'Passo 3 de 5'],
-  'step4': ['Step 4 of 5', 'Paso 4 de 5', 'Passo 4 de 5'],
-  'step5': ['Step 5 of 5', 'Paso 5 de 5', 'Passo 5 de 5'],
+  'step1': ['Step 1 of 6', 'Paso 1 de 6', 'Passo 1 de 6'],
+  'step2': ['Step 2 of 6', 'Paso 2 de 6', 'Passo 2 de 6'],
+  'step3': ['Step 3 of 6', 'Paso 3 de 6', 'Passo 3 de 6'],
+  'step4': ['Step 4 of 6', 'Paso 4 de 6', 'Passo 4 de 6'],
+  'step5': ['Step 5 of 6', 'Paso 5 de 6', 'Passo 5 de 6'],
+  'step6': ['Step 6 of 6', 'Paso 6 de 6', 'Passo 6 de 6'],
 
   // Paso 1
   'name.title': ['Name your mod', 'Ponle nombre a tu mod', 'Dê um nome ao seu mod'],
@@ -119,12 +120,47 @@ export const TEXTS = {
   'speed.add': ['Add to folder', 'Añadir a la carpeta', 'Adicionar à pasta'],
   'speed.save': ['Save changes', 'Guardar cambios', 'Salvar alterações'],
 
-  // Paso 5
+  'song.more': ['Credits and stars', 'Créditos y estrellas', 'Créditos e estrelas'],
+  'song.moreDesc': ['Optional: already filled in', 'Opcional: ya está relleno', 'Opcional: já está preenchido'],
+  'song.artist': ['Song artist', 'Artista de la canción', 'Artista da música'],
+  'song.charter': ['Who made the level', 'Quién hizo el nivel', 'Quem fez o nível'],
+  'song.stars': ['Difficulty shown in Freeplay', 'Dificultad que sale en Freeplay', 'Dificuldade que aparece no Freeplay'],
+  'song.starsLess': ['Fewer stars', 'Menos estrellas', 'Menos estrelas'],
+  'song.starsMore': ['More stars', 'Más estrellas', 'Mais estrelas'],
+  'song.starsAuto': ['Worked out from your notes', 'Calculada con tus notas', 'Calculada com suas notas'],
+  'song.starsOwn': ['Chosen by you', 'Elegida por ti', 'Escolhida por você'],
+
+  // Paso 5: aspecto
+  'look.title': ['How it will look in FNF', 'Así se verá en FNF', 'Assim vai aparecer no FNF'],
+  'look.titleFree': ['Your mod\'s icon', 'El icono de tu mod', 'O ícone do seu mod'],
+  'look.preview': ['Menu preview', 'Vista previa del menú', 'Prévia do menu'],
+  'look.hint': ['Made from your level. Like it? Tap Next. If not, change whatever you want.', 'Hecho a partir de tu nivel. ¿Te gusta? Pulsa Siguiente. Si no, cambia lo que quieras.', 'Feito a partir do seu nível. Gostou? Toque em Próximo. Se não, mude o que quiser.'],
+  'look.level': ['Level on the cover', 'Nivel de portada', 'Nível da capa'],
+  'look.bg': ['Background', 'Fondo', 'Fundo'],
+  'look.auto': ['Automatic', 'Automático', 'Automático'],
+  'look.color': ['Color', 'Color', 'Cor'],
+  'look.image': ['My image', 'Mi imagen', 'Minha imagem'],
+  'look.drag': ['Drag the preview to frame your image.', 'Arrastra la vista previa para encuadrar tu imagen.', 'Arraste a prévia para enquadrar sua imagem.'],
+  'look.chars': ['Characters', 'Personajes', 'Personagens'],
+  'look.charsHint': ['Tap to show or hide them (up to {n}).', 'Toca para mostrarlos u ocultarlos (hasta {n}).', 'Toque para mostrar ou esconder (até {n}).'],
+  'look.charsNone': ['This level has no characters that follow the notes.', 'Este nivel no tiene personajes que sigan las notas.', 'Este nível não tem personagens que seguem as notas.'],
+  'look.charsMax': ['Up to {n} characters: remove one first', 'Hasta {n} personajes: quita uno antes', 'Até {n} personagens: remova um antes'],
+  'look.none': ['None', 'Ninguno', 'Nenhum'],
+  'look.char': ['Character {n}', 'Personaje {n}', 'Personagem {n}'],
+  'look.name': ['Title', 'Título', 'Título'],
+  'look.logo': ['My logo', 'Mi logo', 'Meu logo'],
+  'look.icon': ['Mod icon', 'Icono del mod', 'Ícone do mod'],
+  'look.iconHint': ['Shown in FNF\'s mods menu.', 'Sale en el menú de mods de FNF.', 'Aparece no menu de mods do FNF.'],
+  'look.badImage': ['That image can\'t be opened. Try a PNG or JPG.', 'No se puede abrir esa imagen. Prueba con un PNG o JPG.', 'Não é possível abrir essa imagem. Tente um PNG ou JPG.'],
+  'look.custom': ['Customized', 'Personalizado', 'Personalizado'],
+
+  // Paso 6
   'export.title': ['All set', 'Todo listo', 'Tudo pronto'],
   'export.mod': ['Mod', 'Mod', 'Mod'],
   'export.type': ['Type', 'Tipo', 'Tipo'],
   'export.diff': ['Difficulty', 'Dificultad', 'Dificuldade'],
   'export.levels': ['Levels', 'Niveles', 'Níveis'],
+  'export.look': ['Look', 'Aspecto', 'Aparência'],
   'export.week': ['Week', 'Semana', 'Semana'],
   'export.freeplay': ['Freeplay only', 'Solo Freeplay', 'Só Freeplay'],
   'export.nLevels': ['{n} levels', '{n} niveles', '{n} níveis'],
@@ -202,6 +238,8 @@ export const TEXTS = {
   ],
   'core.imgFail': ['Couldn\'t read {file}: {e}', 'No se pudo leer {file}: {e}', 'Não foi possível ler {file}: {e}'],
   'core.imgMissing': ['Image {file} is missing', 'Falta la imagen {file}', 'Falta a imagem {file}'],
+
+  'core.artFail': ['The menu art couldn\'t be made from the level ({e}); a simple one is used', 'No se pudo sacar el aspecto del menú del nivel ({e}); se usa uno sencillo', 'Não foi possível criar a aparência do menu a partir do nível ({e}); foi usada uma simples'],
 
   // Núcleo: errores
   'err.asset': ['Couldn\'t load {path}', 'No se pudo cargar {path}', 'Não foi possível carregar {path}'],

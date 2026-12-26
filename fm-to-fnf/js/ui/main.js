@@ -1,8 +1,9 @@
 // Interfaz web del conversor: asistente paso a paso (móvil primero).
 // Todo el trabajo se hace en el navegador.
-import { convertToMod, peekLevelName, STORY_DIFFICULTIES } from '../core/build.js';
+import { convertToMod, peekLevel, STORY_DIFFICULTIES } from '../core/build.js';
 import { decodeWav, encodeOggVorbis } from '../core/audio.js';
 import { LANGS, getLang, setLang, t } from '../core/i18n.js';
+import { createLook, renderTitle } from './look.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -18,7 +19,7 @@ const state = {
   author: '',
   mode: '',
   difficulty: '',
-  levels: [], // { name, bytes, size, title, speed }
+  levels: [], // { name, bytes, size, title, speed, artist, charter, stars (null = automáticas), autoStars }
   draft: null, // nivel que se está configurando { ...nivel, index: -1 si es nuevo }
   busy: false,
 };
@@ -28,11 +29,11 @@ let lastUrl = null;
 // --- Navegación ------------------------------------------------------------------------
 
 const screens = new Map([...document.querySelectorAll('.screen')].map((s) => [s.dataset.screen, s]));
-const ORDER = ['home', 'name', 'mode', 'diff', 'levels', 'song', 'speed', 'export', 'work', 'done', 'error'];
+const ORDER = ['home', 'name', 'mode', 'diff', 'levels', 'song', 'speed', 'look', 'export', 'work', 'done', 'error'];
 let current = 'home';
 
 /** Pantalla a la que lleva el botón "atrás" de cada una. */
-const BACK = { name: 'home', mode: 'name', diff: 'mode', levels: 'diff', song: 'levels', speed: 'song', export: 'levels', done: null, error: 'export' };
+const BACK = { name: 'home', mode: 'name', diff: 'mode', levels: 'diff', song: 'levels', speed: 'song', look: 'levels', export: 'look', done: null, error: 'export' };
 
 function show(name, { push = true, back = false } = {}) {
   if (name === current) return;
@@ -94,6 +95,8 @@ function onEnter(name) {
   if (name === 'song') setTimeout(() => $('song-name').focus({ preventScroll: true }), 320);
   if (name === 'speed') startPreview();
   else stopPreview();
+  if (name === 'look') look.enter();
+  else look.leave();
   if (name === 'export') renderSummary();
 }
 
@@ -215,11 +218,12 @@ $('file-input').addEventListener('change', async (e) => {
     toast(t('levels.readFail'));
     return;
   }
-  const title = peekLevelName(bytes) || file.name.replace(/\.[^.]+$/, '');
-  state.draft = { name: file.name, bytes, size: file.size, title, speed: DEFAULT_SPEED, index: -1 };
+  const info = peekLevel(bytes);
+  const title = info.name || file.name.replace(/\.[^.]+$/, '');
+  state.draft = { name: file.name, bytes, size: file.size, title, speed: DEFAULT_SPEED, artist: '', charter: '', stars: null, autoStars: info.stars, index: -1 };
   openDraft();
 });
-$('levels-next').addEventListener('click', () => show('export'));
+$('levels-next').addEventListener('click', () => show('look'));
 
 function editLevel(i) {
   state.draft = { ...state.levels[i], index: i };
@@ -232,6 +236,7 @@ function renderDraftTexts() {
   const label = d.index < 0 ? t('song.new', { n: state.levels.length + 1 }) : t('song.edit', { n: d.index + 1 });
   $('song-kicker').textContent = label;
   $('speed-kicker').textContent = label;
+  renderStars();
   $('speed-done').textContent = t(d.index < 0 ? 'speed.add' : 'speed.save');
 }
 
@@ -240,6 +245,11 @@ function openDraft() {
   renderDraftTexts();
   $('song-file').textContent = `${d.name} · ${fmtSize(d.size)}`;
   $('song-name').value = d.title;
+  $('song-artist').value = d.artist;
+  $('song-charter').value = d.charter;
+  // Lo que saldrá si se deja vacío
+  $('song-artist').placeholder = $('song-charter').placeholder = state.author || 'Funky Maker';
+  $('song-more').open = !!(d.index >= 0 && (d.artist || d.charter || d.stars !== null));
   $('song-next').disabled = !d.title.trim();
   setSpeed(d.speed);
   show('song');
@@ -249,6 +259,29 @@ $('song-name').addEventListener('input', () => {
   if (state.draft) state.draft.title = $('song-name').value;
   $('song-next').disabled = !$('song-name').value.trim();
 });
+// Créditos y estrellas (opcional)
+$('song-artist').addEventListener('input', () => { if (state.draft) state.draft.artist = $('song-artist').value.trim(); });
+$('song-charter').addEventListener('input', () => { if (state.draft) state.draft.charter = $('song-charter').value.trim(); });
+
+function renderStars() {
+  const d = state.draft;
+  if (!d) return;
+  const n = d.stars ?? d.autoStars;
+  $('stars-num').textContent = n ? `★ ${n}` : '★';
+  $('stars-mode').textContent = t(d.stars === null ? 'song.starsAuto' : 'song.starsOwn');
+  $('stars-less').disabled = !!n && n <= 1;
+  $('stars-more').disabled = n >= 15;
+}
+function changeStars(by) {
+  const d = state.draft;
+  if (!d) return;
+  const n = Math.max(1, Math.min(15, ((d.stars ?? d.autoStars) || 3) + by));
+  d.stars = n === d.autoStars ? null : n;
+  renderStars();
+}
+$('stars-less').addEventListener('click', () => changeStars(-1));
+$('stars-more').addEventListener('click', () => changeStars(1));
+
 $('song-name').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !$('song-next').disabled) $('song-next').click(); });
 $('song-next').addEventListener('click', () => {
   $('song-name').blur();
@@ -258,9 +291,10 @@ $('song-next').addEventListener('click', () => {
 $('speed-done').addEventListener('click', () => {
   const d = state.draft;
   if (!d) return show('levels');
-  const lv = { name: d.name, bytes: d.bytes, size: d.size, title: d.title.trim(), speed: d.speed };
-  if (d.index < 0) state.levels.push(lv);
-  else state.levels[d.index] = lv;
+  const { index, ...lv } = d;
+  lv.title = d.title.trim();
+  if (index < 0) state.levels.push(lv);
+  else state.levels[index] = lv;
   state.draft = null;
   // Volver a la entrada "levels" del historial: así "atrás" desde la carpeta va al paso 3.
   history.go(-2);
@@ -456,13 +490,19 @@ function stopPreview() {
   previewRaf = 0;
 }
 
-// --- Paso 5: exportar --------------------------------------------------------------------
+// --- Paso 5: aspecto ---------------------------------------------------------------------
+
+const look = createLook({ $, state, toast, env: () => ({ decodeImage, yield: yieldUI }) });
+$('look-next').addEventListener('click', () => show('export'));
+
+// --- Paso 6: exportar --------------------------------------------------------------------
 
 function renderSummary() {
   $('sum-name').textContent = state.name;
   $('sum-mode').textContent = t(state.mode === 'freeplay' ? 'export.freeplay' : 'export.week');
   $('sum-diff').textContent = t('diff.' + (state.difficulty || 'normal') + 'Name');
   $('sum-levels').textContent = state.levels.length === 1 ? state.levels[0].title : t('export.nLevels', { n: state.levels.length });
+  $('sum-look').textContent = t(look.isCustom() ? 'look.custom' : 'look.auto');
 }
 
 let result = null; // datos del último mod creado { size, songs, secs, warns, mode }
@@ -534,28 +574,6 @@ async function encodeOgg(bytes, ext, progress) {
   return encodeOggVorbis(globalThis.WasmMediaEncoder.createEncoder, wasm, pcm, progress, yieldUI);
 }
 
-/** Título de la semana (Modo Historia) dibujado con canvas. */
-async function renderTitle(text) {
-  const font = '900 64px "Arial Black", Impact, system-ui, sans-serif';
-  const measure = new OffscreenCanvas(1, 1).getContext('2d');
-  measure.font = font;
-  const w = Math.min(900, Math.ceil(measure.measureText(text).width) + 24);
-  const canvas = new OffscreenCanvas(Math.max(40, w), 90);
-  const ctx = canvas.getContext('2d');
-  ctx.font = font;
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'center';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = 10;
-  ctx.strokeStyle = '#000';
-  const x = canvas.width / 2, y = canvas.height / 2;
-  ctx.strokeText(text, x, y, canvas.width - 24);
-  ctx.fillStyle = '#fff';
-  ctx.fillText(text, x, y, canvas.width - 24);
-  const d = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  return { width: d.width, height: d.height, data: new Uint8Array(d.data.buffer) };
-}
-
 $('build').addEventListener('click', async () => {
   if (state.busy || !state.levels.length) return;
   state.busy = true;
@@ -579,8 +597,9 @@ $('build').addEventListener('click', async () => {
       intro: true,
       arrowStyle: $('opt-fm-arrows').checked ? 'fm' : 'fnf',
       pillarbox: $('opt-pillarbox').checked,
+      art: await look.art(),
     };
-    const inputs = state.levels.map((l) => ({ name: l.name, bytes: l.bytes, title: l.title, scrollSpeed: l.speed }));
+    const inputs = state.levels.map((l) => ({ name: l.name, bytes: l.bytes, title: l.title, scrollSpeed: l.speed, artist: l.artist, charter: l.charter, stars: l.stars ?? undefined }));
     let current = 0;
     const env = {
       loadAsset, curves, decodeImage, encodeOgg, renderTitle,
@@ -634,6 +653,7 @@ $('restart').addEventListener('click', () => {
   state.author = '';
   state.mode = '';
   state.difficulty = '';
+  look.reset();
   $('mod-name').value = '';
   $('mod-author').value = '';
   $('name-next').disabled = true;
@@ -670,6 +690,7 @@ function applyLang(lang) {
   renderDraftTexts();
   renderSummary();
   renderDone();
+  look.render();
 }
 
 /** Idioma guardado; si no, el del dispositivo; si no es uno de los tres, inglés (como la app). */

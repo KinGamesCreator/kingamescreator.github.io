@@ -1340,7 +1340,9 @@ class ${className} extends Stage
     super.onGameOver(event);
     restoreViewport();
     var ps = PlayState.instance;
-    if (ps != null && ps.currentStage != null && ps.currentStage.getBoyfriend() != null) ps.currentStage.getBoyfriend().visible = true;
+    // El Boyfriend de FNF sigue ahí (marca los tiempos de la música de muerte) pero no
+    // se ve: la pantalla la dibuja scripts/modules (makeGameOverScript).
+    if (ps != null && ps.currentStage != null && ps.currentStage.getBoyfriend() != null) ps.currentStage.getBoyfriend().visible = false;
     if (ps != null && ps.camHUD != null) ps.camHUD.zoom = 1;
     if (camAbove != null) camAbove.visible = false;
   }
@@ -1405,6 +1407,150 @@ class ${className} extends Stage
     notes = [];
     progress = [];
     evIndex = 0;
+  }
+}
+`;
+}
+
+/**
+ * Módulo con la pantalla de muerte: una flecha de Funky Maker que se parte y
+ * "GAME OVER", igual para todos los niveles. La música y los controles son los de FNF.
+ */
+export function makeGameOverScript({ className, moduleId, stageIds }) {
+  return `// Generado por el conversor Funky Maker -> FNF.
+import flixel.FlxG;
+import flixel.FlxSprite;
+import funkin.Paths;
+import funkin.modding.module.Module;
+import funkin.play.GameOverSubState;
+import funkin.play.PlayState;
+
+class ${className} extends Module
+{
+  var STAGES:Array<String> = [${stageIds.map((s) => `'${s}'`).join(', ')}];
+  var over:Dynamic = null;
+  var left:FlxSprite = null;
+  var right:FlxSprite = null;
+  var title:FlxSprite = null;
+  var retry:FlxSprite = null;
+  var t:Float = 0;
+  var pulse:Float = 0;
+  var heal:Float = 0;
+
+  function new()
+  {
+    super('${moduleId}');
+  }
+
+  function piece(name:String, size:Float):FlxSprite
+  {
+    var s = new FlxSprite();
+    s.loadGraphic(Paths.image('fm/gameover-' + name));
+    s.antialiasing = true;
+    s.scrollFactor.set(0, 0);
+    s.scale.set(size, size);
+    s.alpha = 0;
+    over.add(s);
+    return s;
+  }
+
+  function center(s:FlxSprite, x:Float, y:Float)
+  {
+    s.x = x - s.frameWidth / 2;
+    s.y = y - s.frameHeight / 2;
+  }
+
+  override function onSubStateOpenEnd(event:SubStateScriptEvent)
+  {
+    super.onSubStateOpenEnd(event);
+    var ps = PlayState.instance;
+    if (ps == null || ps.currentStage == null) return;
+    if (GameOverSubState.instance == null || event.targetState != GameOverSubState.instance) return;
+    // Solo en los niveles de este mod
+    if (STAGES.indexOf(ps.currentStage.id) < 0) return;
+    over = GameOverSubState.instance;
+    t = 0;
+    pulse = 0;
+    heal = 0;
+    left = piece('left', 1);
+    right = piece('right', 1);
+    title = piece('text', 1);
+    retry = piece('retry', 1);
+    place(0);
+  }
+
+  override function onBeatHit(event:SongTimeScriptEvent)
+  {
+    super.onBeatHit(event);
+    if (over != null) pulse = 1;
+  }
+
+  override function onUpdate(event:UpdateScriptEvent)
+  {
+    super.onUpdate(event);
+    if (over == null) return;
+    if (GameOverSubState.instance != over)
+    {
+      // Se cerró: FNF ya destruyó los sprites
+      forget();
+      return;
+    }
+    place(event.elapsed);
+  }
+
+  override function onSubStateCloseEnd(event:SubStateScriptEvent)
+  {
+    super.onSubStateCloseEnd(event);
+    if (over != null && event.targetState == over) forget();
+  }
+
+  function forget()
+  {
+    over = null;
+    left = null;
+    right = null;
+    title = null;
+    retry = null;
+  }
+
+  function ease(v:Float):Float
+  {
+    if (v <= 0) return 0;
+    if (v >= 1) return 1;
+    return 1 - (1 - v) * (1 - v) * (1 - v);
+  }
+
+  function place(delta:Float)
+  {
+    t += delta;
+    pulse = Math.max(0, pulse - delta * 3);
+    // Al reintentar, la flecha se vuelve a unir
+    if (over.isEnding == true) heal = Math.min(1, heal + delta * 4);
+    var cx:Float = FlxG.width / 2;
+    var cy:Float = FlxG.height * 0.38;
+    var broken:Float = ease((t - 0.35) / 0.5) * (1 - ease(heal));
+    var hit:Float = 1 - ease(t / 0.35);
+    var shake:Float = hit * 14 * Math.sin(t * 90);
+    var size:Float = 1 + 0.25 * hit + 0.05 * pulse + 0.12 * Math.sin(heal * 3.14159);
+    var sink:Float = 10 * Math.sin(t * 1.6) * broken;
+
+    left.scale.set(size, size);
+    right.scale.set(size, size);
+    left.angle = -14 * broken;
+    right.angle = 14 * broken;
+    center(left, cx + shake - 42 * broken, cy + sink);
+    center(right, cx + shake + 42 * broken, cy + 16 * broken - sink);
+    left.alpha = ease(t / 0.1);
+    right.alpha = left.alpha;
+
+    var tin:Float = ease((t - 0.7) / 0.35);
+    title.alpha = tin;
+    title.scale.set(1.35 - 0.35 * tin, 1.35 - 0.35 * tin);
+    center(title, cx, FlxG.height * 0.73);
+
+    var rin:Float = ease((t - 1.5) / 0.4);
+    retry.alpha = rin * (0.6 + 0.4 * pulse) * (1 - heal);
+    center(retry, cx, FlxG.height * 0.87);
   }
 }
 `;

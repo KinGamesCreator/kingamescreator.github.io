@@ -5,6 +5,8 @@
 //   <modId>/_polymod_meta.json, _polymod_icon.png
 //   <modId>/data/levels/<modId>.json                  semana con todas las canciones
 //   <modId>/images/storymenu/titles/<modId>.png       título de la semana
+//   <modId>/images/storymenu/backgrounds|props/...    fondo y personajes de la semana (appearance.js)
+//   <modId>/scripts/modules/<modId>.hxc               pantalla de muerte (runtime.js)
 //   <modId>/data/songs/<sid>/<sid>-metadata.json      metadatos (BPM, personajes, escenario)
 //   <modId>/data/songs/<sid>/<sid>-chart.json         notas
 //   <modId>/songs/<sid>/Inst.ogg                      música
@@ -22,10 +24,11 @@ import { openArchive, upgradeLevel, readLevel, upgradeGuiProps, DATA_VERSION } f
 import { buildSpriteSet } from './atlas.js';
 import { decodePng, encodePng } from './png.js';
 import { createImage, crop, blit, fitInto, resizeNearest, tintRotate, decodeImage } from './image.js';
-import { makeStageScript, makeNoteKindScript } from './runtime.js';
+import { makeStageScript, makeNoteKindScript, makeGameOverScript } from './runtime.js';
+import { openScene, extendBackground, propSheet, propData, starsFromLines, accentColor, DEFAULT_COLOR } from './appearance.js';
 import { oggDuration } from './audio.js';
 
-export const CONVERTER_VERSION = '1.1.0';
+export const CONVERTER_VERSION = '1.2.0';
 const GENERATED_BY = 'Funky Maker -> FNF converter ' + CONVERTER_VERSION;
 
 /** Colores de columna de las flechas de Funky Maker (izquierda, abajo, arriba, derecha). */
@@ -55,6 +58,11 @@ export const DEFAULT_OPTIONS = {
   /** Niveles verticales con bandas negras (2:3) en vez de ocupar la pantalla 16:9. */
   pillarbox: true,
   pngLevel: 6,
+  /**
+   * Aspecto en los menús; lo que falte se genera a partir del primer nivel:
+   * { bg: imagen 1280x400 | '#color', props: SceneArt.layout(), title: imagen, icon: imagen }
+   */
+  art: {},
 };
 
 // --- Utilidades -------------------------------------------------------------------------
@@ -448,13 +456,14 @@ async function convertLevel(input, w, opts, env, modId, report) {
   }
 
   // Metadatos y chart
+  const stars = Number.isFinite(input.stars) ? Math.max(0, Math.min(15, Math.round(input.stars))) : starsFromLines(lines);
   const lastNote = chartNotes.reduce((m, n) => Math.max(m, n.t + (n.l || 0)), 0);
   const previewStart = Math.max(0, Math.round(Math.min(lastNote, (songLength || 30) * 1000) * 0.25));
   w.json(`data/songs/${sid}/${sid}-metadata.json`, {
     version: '2.2.4',
     songName: title,
     artist: String(input.artist || opts.author || 'Funky Maker'),
-    charter: String(opts.author || 'Funky Maker'),
+    charter: String(input.charter || opts.author || 'Funky Maker'),
     looped: false,
     offsets: { instrumental: 0, altInstrumentals: {}, vocals: {} },
     playData: {
@@ -469,7 +478,7 @@ async function convertLevel(input, w, opts, env, modId, report) {
       },
       stage: sid,
       noteStyle: 'funkin',
-      ratings: { [opts.difficulty]: 0 },
+      ratings: { [opts.difficulty]: stars },
     },
     timeFormat: 'ms',
     timeChanges: [{ t: 0, bpm, n: 4, d: 4, bt: [4, 4, 4, 4] }],
@@ -591,25 +600,83 @@ async function writeNoteSkins(w, modId, skins, env) {
 
 // --- Título de la semana ------------------------------------------------------------------
 
-async function titleImage(text, env) {
+async function titleImage(text, env, color) {
   if (env.renderTitle) {
-    const img = await env.renderTitle(text);
+    const img = await env.renderTitle(text, color);
     if (img) return img;
   }
   return createImage(1, 1);
 }
 
-/** Nombre del nivel (meta.json) sin descomprimir el resto del archivo. */
-export function peekLevelName(bytes) {
+/** Nombre y estrellas del nivel sin descomprimir el resto del archivo (stars = 0 si no se sabe). */
+export function peekLevel(bytes) {
+  const out = { name: '', stars: 0 };
   try {
-    const files = unzipSync(bytes, { filter: (f) => /(^|\/)meta\.json$/.test(f.name) && !f.name.includes('__MACOSX') });
-    const key = Object.keys(files).sort((a, b) => a.length - b.length)[0];
-    if (!key) return '';
-    const meta = JSON.parse(strFromU8(files[key]).replace(/^﻿/, ''));
-    return String(meta?.name ?? '').trim();
-  } catch (e) {
-    return '';
+    const files = unzipSync(bytes, { filter: (f) => /(^|\/)(meta|data)\.json$/.test(f.name) && !f.name.includes('__MACOSX') });
+    const read = (name) => {
+      const key = Object.keys(files).filter((k) => k.split('/').pop() === name).sort((a, b) => a.length - b.length)[0];
+      if (!key) return null;
+      try {
+        return JSON.parse(strFromU8(files[key]).replace(/^\uFEFF/, ''));
+      } catch (e) {
+        return null;
+      }
+    };
+    out.name = String(read('meta.json')?.name ?? '').trim();
+    out.stars = starsFromLines(read('data.json')?.strumLines);
+  } catch (e) { /* no es un zip: ya fallará al convertir */ }
+  return out;
+}
+
+// --- Aspecto en los menús ------------------------------------------------------------------
+
+/** Completa opts.art con lo generado a partir del primer nivel. */
+async function resolveArt(inputs, opts, modTitle, env, report) {
+  const art = { ...opts.art };
+  const week = opts.mode !== 'freeplay';
+  let accent = '#ffffff';
+  if ((week && (!art.bg || !art.props || !art.title)) || !art.icon) {
+    try {
+      const scene = await openScene(inputs[0].bytes, env);
+      if (week) {
+        const bg = art.bg || await scene.background();
+        if (bg && typeof bg !== 'string') accent = accentColor(bg);
+        art.bg = bg;
+        art.props = art.props || await scene.layout(await scene.defaultChars());
+      }
+      art.icon = art.icon || await scene.icon();
+    } catch (e) {
+      // El aspecto es un extra: nunca debe impedir que salga el mod.
+      report.warnings.push(t('core.artFail', { e: e.message }));
+      env.warn?.(t('core.artFail', { e: e.message }));
+    }
   }
+  art.bg = art.bg || DEFAULT_COLOR;
+  art.props = art.props || [];
+  if (week && !art.title) art.title = await titleImage(modTitle, env, accent);
+  return art;
+}
+
+/** Fondo y personajes de la semana. Devuelve { background, props } para data/levels. */
+function writeStory(w, modId, art) {
+  let background = art.bg;
+  if (typeof background !== 'string') {
+    background = `storymenu/backgrounds/${modId}`;
+    w.png(`images/${background}.png`, extendBackground(art.bg));
+  }
+  const props = art.props.map((p, i) => {
+    const file = `${modId}-${i}`;
+    const sheet = propSheet(p, file);
+    w.png(`images/storymenu/props/${file}.png`, sheet.image);
+    w.text(`images/storymenu/props/${file}.xml`, sheet.xml);
+    return propData(p, i, `storymenu/props/${file}`);
+  });
+  if (!props.length) {
+    // Con la lista vacía, FNF deja en pantalla los personajes de la semana anterior.
+    w.png(`images/storymenu/props/${modId}-none.png`, createImage(1, 1));
+    props.push({ assetPath: `storymenu/props/${modId}-none`, animations: [] });
+  }
+  return { background, props };
 }
 
 // --- Entrada principal ---------------------------------------------------------------------
@@ -632,7 +699,7 @@ export async function convertToMod(inputs, options, env) {
   if (!inputs.length) throw new Error(t('err.noLevels'));
   if (!DIFFICULTIES.includes(opts.difficulty)) throw new Error(t('err.diff', { d: opts.difficulty }));
   if (opts.mode !== 'freeplay' && !STORY_DIFFICULTIES.includes(opts.difficulty)) throw new Error(t('err.diffWeek', { d: opts.difficulty }));
-  const firstName = inputs[0].title || peekLevelName(inputs[0].bytes) || inputs[0].name.replace(/\.[^.]+$/, '');
+  const firstName = inputs[0].title || peekLevel(inputs[0].bytes).name || inputs[0].name.replace(/\.[^.]+$/, '');
   const modTitle = String(opts.title || (inputs.length === 1 ? firstName : 'Funky Maker Mod')).trim();
   const modId = 'fm-' + slugify(modTitle, 'mod') + '-' + shortHash(...inputs.map((i) => i.name + ':' + i.bytes.length), modTitle);
   const w = new ModWriter(modId, opts.pngLevel);
@@ -645,18 +712,27 @@ export async function convertToMod(inputs, options, env) {
 
   await writeNoteSkins(w, modId, report.usedSkins, env);
 
+  // Pantalla de muerte común a todos los niveles (sin personaje concreto)
+  w.text(`scripts/modules/${modId}.hxc`, makeGameOverScript({
+    className: 'FunkyMakerGameOver_' + modId.replace(/[^a-zA-Z0-9]/g, '_'), moduleId: modId + '-gameover', stageIds: report.songs.map((s) => s.id),
+  }));
+  for (const n of ['left', 'right', 'text', 'retry']) w.bytes(`images/fm/gameover-${n}.png`, await env.loadAsset(`fm/gameover-${n}.png`));
+
+  const week = opts.mode !== 'freeplay';
+  const art = await resolveArt(inputs, opts, modTitle.toUpperCase(), env, report);
+  const story = week ? writeStory(w, modId, art) : { props: [], background: DEFAULT_COLOR };
+
   // Semana con todas las canciones (FNF lista en Freeplay las canciones de las semanas)
   w.json(`data/levels/${modId}.json`, {
     version: '1.0.2',
     name: modTitle.toUpperCase(),
     titleAsset: `storymenu/titles/${modId}`,
-    props: [],
-    background: '#7B3FE4',
+    ...story,
     songs: report.songs.map((s) => s.id),
     // Solo Freeplay: la semana existe (Freeplay lista las canciones de las semanas) pero no se ve en el Modo Historia.
-    visible: opts.mode !== 'freeplay',
+    visible: week,
   });
-  w.png(`images/storymenu/titles/${modId}.png`, await titleImage(modTitle.toUpperCase(), env));
+  w.png(`images/storymenu/titles/${modId}.png`, art.title || createImage(1, 1));
 
   w.json('_polymod_meta.json', {
     title: modTitle,
@@ -667,7 +743,9 @@ export async function convertToMod(inputs, options, env) {
     mod_version: '1.0.0',
     license: 'CC BY 4.0',
   });
-  if (report.icon) w.png('_polymod_icon.png', report.icon);
+  const icon = art.icon || report.icon;
+  if (icon) w.png('_polymod_icon.png', icon);
+  else w.bytes('_polymod_icon.png', await env.loadAsset('web/icon.png'));
   if (opts.intro) w.bytes('images/fm/intro.png', await env.loadAsset('fm/intro.png'));
 
   w.text(t('mod.readmeFile'), [

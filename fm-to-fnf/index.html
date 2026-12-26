@@ -24,7 +24,7 @@
       <button id="back" class="icon-btn" aria-label="Atrás" data-i18n-aria="back" hidden>
         <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
-      <div class="steps" id="steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="steps" id="steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <span class="bar-space"></span>
     </header>
 
@@ -45,7 +45,7 @@
       <!-- Paso 1: nombre -->
       <section class="screen" data-screen="name" data-step="1">
         <div class="head">
-          <span class="kicker" data-i18n="step1">Paso 1 de 5</span>
+          <span class="kicker" data-i18n="step1">Paso 1 de 6</span>
           <h1 data-i18n="name.title">Ponle nombre a tu mod</h1>
         </div>
         <div class="body">
@@ -66,7 +66,7 @@
       <!-- Paso 2: tipo -->
       <section class="screen" data-screen="mode" data-step="2">
         <div class="head">
-          <span class="kicker" data-i18n="step2">Paso 2 de 5</span>
+          <span class="kicker" data-i18n="step2">Paso 2 de 6</span>
           <h1 data-i18n="mode.title">¿Cómo quieres exportarlo?</h1>
         </div>
         <div class="body options">
@@ -94,7 +94,7 @@
       <!-- Paso 3: dificultad -->
       <section class="screen" data-screen="diff" data-step="3">
         <div class="head">
-          <span class="kicker" data-i18n="step3">Paso 3 de 5</span>
+          <span class="kicker" data-i18n="step3">Paso 3 de 6</span>
           <h1 data-i18n="diff.title">Elige la dificultad</h1>
         </div>
         <div class="body options">
@@ -140,7 +140,7 @@
       <!-- Paso 4: niveles -->
       <section class="screen" data-screen="levels" data-step="4">
         <div class="head">
-          <span class="kicker" data-i18n="step4">Paso 4 de 5</span>
+          <span class="kicker" data-i18n="step4">Paso 4 de 6</span>
           <h1 data-i18n="levels.title">Tus niveles</h1>
         </div>
         <div class="body">
@@ -178,6 +178,25 @@
             <span data-i18n="song.name">Nombre en FNF</span>
             <input id="song-name" type="text" maxlength="40" autocomplete="off" enterkeyhint="next">
           </label>
+          <details class="adv" id="song-more">
+            <summary><span><b data-i18n="song.more">Créditos y estrellas</b><em data-i18n="song.moreDesc">Opcional: ya está relleno</em></span></summary>
+            <label class="field">
+              <span data-i18n="song.artist">Artista de la canción</span>
+              <input id="song-artist" type="text" maxlength="60" autocomplete="off" enterkeyhint="next">
+            </label>
+            <label class="field">
+              <span data-i18n="song.charter">Quién hizo el nivel</span>
+              <input id="song-charter" type="text" maxlength="60" autocomplete="off" enterkeyhint="done">
+            </label>
+            <div class="field">
+              <span data-i18n="song.stars">Dificultad en Freeplay</span>
+              <div class="stars">
+                <button class="mini" id="stars-less" aria-label="Menos estrellas" data-i18n-aria="song.starsLess"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+                <div class="stars-val"><b id="stars-num"></b><span id="stars-mode"></span></div>
+                <button class="mini" id="stars-more" aria-label="Más estrellas" data-i18n-aria="song.starsMore"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
+              </div>
+            </div>
+          </details>
         </div>
         <div class="foot">
           <button class="btn primary big" id="song-next" disabled data-i18n="next">Siguiente</button>
@@ -209,10 +228,70 @@
         </div>
       </section>
 
-      <!-- Paso 5: exportar -->
-      <section class="screen" data-screen="export" data-step="5">
+      <!-- Paso 5: aspecto -->
+      <section class="screen" data-screen="look" data-step="5">
+        <div class="head tight">
+          <span class="kicker" data-i18n="step5">Paso 5 de 6</span>
+          <h1 data-i18n="look.title">Así se verá en FNF</h1>
+        </div>
+        <div class="body">
+          <div class="menu-prev" id="look-story">
+            <canvas id="look-canvas" width="1280" height="720" aria-label="Vista previa del menú" data-i18n-aria="look.preview"></canvas>
+            <div class="menu-load" id="look-load"><i></i></div>
+          </div>
+          <p class="hint" id="look-hint"></p>
+          <label class="pick-level" id="look-level-row" hidden>
+            <span data-i18n="look.level">Nivel de portada</span>
+            <select id="look-level"></select>
+          </label>
+
+          <details class="opt-row" name="look" id="row-bg">
+            <summary><span data-i18n="look.bg">Fondo</span><b id="val-bg"></b></summary>
+            <div class="chips" id="bg-type">
+              <button data-bg="auto" data-i18n="look.auto">Automático</button>
+              <button data-bg="color" data-i18n="look.color">Color</button>
+              <button data-bg="image" data-i18n="look.image">Mi imagen</button>
+            </div>
+            <div class="swatches" id="bg-colors" hidden><button data-color="#f9cf51" style="--c:#f9cf51" aria-label="#f9cf51"></button><button data-color="#ff8a3d" style="--c:#ff8a3d" aria-label="#ff8a3d"></button><button data-color="#e5484d" style="--c:#e5484d" aria-label="#e5484d"></button><button data-color="#e056b0" style="--c:#e056b0" aria-label="#e056b0"></button><button data-color="#7b3fe4" style="--c:#7b3fe4" aria-label="#7b3fe4"></button><button data-color="#3b6fe0" style="--c:#3b6fe0" aria-label="#3b6fe0"></button><button data-color="#26a69a" style="--c:#26a69a" aria-label="#26a69a"></button><button data-color="#3f9d4a" style="--c:#3f9d4a" aria-label="#3f9d4a"></button><button data-color="#2b3140" style="--c:#2b3140" aria-label="#2b3140"></button></div>
+            <p class="hint left" id="bg-drag" data-i18n="look.drag" hidden>Arrastra la vista previa para encuadrar tu imagen.</p>
+          </details>
+
+          <details class="opt-row" name="look" id="row-chars">
+            <summary><span data-i18n="look.chars">Personajes</span><b id="val-chars"></b></summary>
+            <p class="hint left" id="chars-hint"></p>
+            <div class="char-list" id="char-list"></div>
+          </details>
+
+          <details class="opt-row" name="look" id="row-title">
+            <summary><span data-i18n="look.name">Título</span><b id="val-title"></b></summary>
+            <div class="chips" id="title-style">
+              <button data-style="funky" style="font-family:'FM Funky'">Funky</button>
+              <button data-style="poster" style="font-family:'FM Poster'">Poster</button>
+              <button data-style="clean" style="font-family:'FM Clean'">CLEAN</button>
+              <button data-style="image" data-i18n="look.logo">Mi logo</button>
+            </div>
+            <div class="swatches" id="title-colors"><button class="auto" data-color="" aria-label="Automático" data-i18n-aria="look.auto">A</button><button data-color="#ffffff" style="--c:#ffffff" aria-label="#ffffff"></button><button data-color="#ffd54a" style="--c:#ffd54a" aria-label="#ffd54a"></button><button data-color="#ff8a3d" style="--c:#ff8a3d" aria-label="#ff8a3d"></button><button data-color="#ff5d6c" style="--c:#ff5d6c" aria-label="#ff5d6c"></button><button data-color="#ff7ad9" style="--c:#ff7ad9" aria-label="#ff7ad9"></button><button data-color="#b38bff" style="--c:#b38bff" aria-label="#b38bff"></button><button data-color="#5aa9ff" style="--c:#5aa9ff" aria-label="#5aa9ff"></button><button data-color="#3fe0d0" style="--c:#3fe0d0" aria-label="#3fe0d0"></button><button data-color="#5ee06a" style="--c:#5ee06a" aria-label="#5ee06a"></button></div>
+          </details>
+
+          <details class="opt-row" name="look" id="row-icon">
+            <summary><span data-i18n="look.icon">Icono del mod</span><img id="icon-thumb" alt="" width="40" height="40"></summary>
+            <p class="hint left" data-i18n="look.iconHint">Sale en el menú de mods de FNF.</p>
+            <div class="chips" id="icon-type">
+              <button data-icon="auto" data-i18n="look.auto">Automático</button>
+              <button data-icon="image" data-i18n="look.image">Mi imagen</button>
+            </div>
+          </details>
+        </div>
+        <div class="foot">
+          <button class="btn primary big" id="look-next" data-i18n="next">Siguiente</button>
+        </div>
+        <input id="image-input" type="file" accept="image/*" hidden>
+      </section>
+
+      <!-- Paso 6: exportar -->
+      <section class="screen" data-screen="export" data-step="6">
         <div class="head">
-          <span class="kicker" data-i18n="step5">Paso 5 de 5</span>
+          <span class="kicker" data-i18n="step6">Paso 6 de 6</span>
           <h1 data-i18n="export.title">Todo listo</h1>
         </div>
         <div class="body">
@@ -221,6 +300,7 @@
             <div><span data-i18n="export.type">Tipo</span><b id="sum-mode"></b></div>
             <div><span data-i18n="export.diff">Dificultad</span><b id="sum-diff"></b></div>
             <div><span data-i18n="export.levels">Niveles</span><b id="sum-levels"></b></div>
+            <div><span data-i18n="export.look">Aspecto</span><b id="sum-look"></b></div>
           </div>
           <details class="adv">
             <summary data-i18n="export.adv">Opciones avanzadas</summary>
